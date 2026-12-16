@@ -315,3 +315,45 @@ body{
 	height:50px;
 	
 }
+
+/* Переміщення та згортання панелі */
+.controll-map .panel-head{
+	cursor: move;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.controll-map .panel-head .panel-nav{
+	flex-basis: 100%;
+}
+.controll-map .panel-head{
+	flex-wrap: wrap;
+}
+.panel-toggle{
+	border: 0;
+	background: #f1f4f7;
+	border-radius: 50%;
+	width: 26px;
+	height: 26px;
+	line-height: 24px;
+	padding: 0;
+	cursor: pointer;
+}
+.panel-toggle:hover{
+	background: #58a8dd;
+	color: #fff;
+}
+.controll-map.collapsed{
+	width: auto;
+}
+.controll-map.collapsed .panel-head{
+	margin-bottom: 0;
+}
+.controll-map.collapsed .panel-nav,
+.controll-map.collapsed > .btn,
+.controll-map.collapsed .panel-section{
+	display: none;
+}
+.controll-map.collapsed .panel-toggle i{
+	transform: rotate(180deg);
+}

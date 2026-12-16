@@ -596,3 +596,52 @@ $(window).on('wheel', function(event){
 $(window).mouseup(function(){
 	$('#scroll').removeClass('nochilddrag');
 });
+
+// Панель керування: перетягування та згортання (положення запам'ятовується в браузері)
+jQuery(document).ready(function() {
+	var $panel = $('.controll-map');
+	if(!$panel.length) return;
+
+	function store(key, val){ try{ localStorage.setItem(key, val); }catch(e){} }
+	function load(key){ try{ return localStorage.getItem(key); }catch(e){ return null; } }
+
+	function clamp(){
+		var maxL = Math.max(0, $(window).width() - $panel.outerWidth());
+		var maxT = Math.max(0, $(window).height() - $panel.outerHeight());
+		var pos = $panel.position();
+		$panel.css({
+			left: Math.min(Math.max(0, pos.left), maxL) + 'px',
+			top: Math.min(Math.max(0, pos.top), maxT) + 'px'
+		});
+	}
+
+	var saved = load('leomap_panel_pos');
+	if(saved){
+		try{
+			var p = JSON.parse(saved);
+			$panel.css({left: p.left + 'px', top: p.top + 'px'});
+		}catch(e){}
+	}
+	if(load('leomap_panel_collapsed') == '1'){
+		$panel.addClass('collapsed');
+	}
+	clamp();
+
+	$panel.draggable({
+		handle: '.panel-head',
+		cancel: '.panel-toggle, .panel-nav a',
+		containment: 'window',
+		stop: function(){
+			var pos = $panel.position();
+			store('leomap_panel_pos', JSON.stringify({left: Math.round(pos.left), top: Math.round(pos.top)}));
+		}
+	});
+
+	$('#panelToggle').on('click', function(){
+		$panel.toggleClass('collapsed');
+		store('leomap_panel_collapsed', $panel.hasClass('collapsed') ? '1' : '0');
+		clamp();
+	});
+
+	$(window).on('resize', clamp);
+});

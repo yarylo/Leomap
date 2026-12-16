@@ -5,6 +5,7 @@
 	<div class="controll{if $tpl_name eq 'map'} controll-map{/if}">
 		<div class="panel-head">
 			<span class="user"><i class="fa fa-user-circle"></i> {$smarty.const.USER}</span>
+			{if $tpl_name eq 'map'}<button type="button" id="panelToggle" class="panel-toggle" title="Згорнути / розгорнути"><i class="fa fa-chevron-up"></i></button>{/if}
 			<nav class="panel-nav">
 				<a href="/leomap/"><i class="fa fa-map-o"></i> Карта</a>
 				<a href="/leomap/settings.php"><i class="fa fa-cog"></i> Налаштування</a>

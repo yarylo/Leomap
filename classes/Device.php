@@ -121,8 +121,10 @@ class Device extends App {
 
 			$query="SELECT * FROM `device` WHERE id = ".$id;
 			$response = $this->db->getRow($query);
-		}elseif(isset($_REQUEST['param']) && (int)$_REQUEST['param'] > 0){
-			$response = array('floor'=>(int)$_REQUEST['param']);
+		}else{
+			$response = array('id'=>'', 'name'=>'', 'parent_id'=>'', 'ip'=>'', 'port'=>'', 'device_type_id'=>'', 'floor'=>'', 'description'=>'');
+			if(isset($_REQUEST['param']) && (int)$_REQUEST['param'] > 0)
+				$response['floor'] = (int)$_REQUEST['param'];
 		}
 
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!='')

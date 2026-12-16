@@ -371,15 +371,47 @@ function lock(elem){
 	});	
 }
 
-function unlock(elem){
-	var id = "#"+elem;
-	$(''+id+'').addClass('unlock').removeClass('lock');
-	$('.unlock').draggable({
+// Параметри перетягування пристрою. Якщо це шафа - разом із нею рухаються пристрої, підключені безпосередньо до неї
+// (а також вміст вкладених шаф). Пристрої, підключені до комутатора в шафі, залишаються на місці.
+function devDragOptions(){
+	var children = [];
+	return {
+		start: function(){
+			children = [];
+			if($(this).data("cabinet") != 1) return;
+			var seen = {};
+			seen[$(this).data("edit")] = true;
+			var queue = [$(this).data("edit")];
+			while(queue.length){
+				var pid = queue.shift();
+				$('.droppable').filter(function(){ return $(this).attr("data-parent") == pid; }).each(function(){
+					var cid = $(this).data("edit");
+					if(seen[cid]) return;
+					seen[cid] = true;
+					if($(this).data("cabinet") == 1) queue.push(cid);
+					var p = $(this).position();
+					children.push({el: $(this), left: p.left, top: p.top});
+				});
+			}
+		},
+		drag: function(event, ui){
+			var dx = ui.position.left - ui.originalPosition.left;
+			var dy = ui.position.top - ui.originalPosition.top;
+			$.each(children, function(i, c){
+				c.el.css({left: (c.left + dx) + 'px', top: (c.top + dy) + 'px'});
+			});
+		},
 		stop: function(){
 			var devPos = $(this).position();
 			saveDevicePosition(devPos.left,devPos.top,$(this).data("edit"));
 		}
-	});	
+	};
+}
+
+function unlock(elem){
+	var id = "#"+elem;
+	$(''+id+'').addClass('unlock').removeClass('lock');
+	$('.unlock').draggable(devDragOptions());	
 	$(''+id+'').draggable('disable').draggable('enable');
 	$('.unlock').mousedown(function(){
 		$('#scroll').addClass('nochilddrag');
@@ -496,14 +528,7 @@ jQuery(document).ready(function() {
 		}		
 	});
 
-	$( ".unlock" ).draggable({		
-		stop: function(){
-			
-			var devPos = $(this).position();
-			saveDevicePosition(devPos.left,devPos.top,$(this).data("edit"));			
-		}
-		
-	});
+	$( ".unlock" ).draggable(devDragOptions());
 
 	$('.unlock').mousedown(function(e)
     {
@@ -550,12 +575,7 @@ jQuery(document).ready(function() {
 	});		
 	$('#unlock').click(function(){			
 		$('.lock').addClass('unlock').removeClass('lock');
-		$('.unlock').draggable({
-			stop: function(){
-				var devPos = $(this).position();
-				saveDevicePosition(devPos.left,devPos.top,$(this).data("edit"));
-			}
-		});
+		$('.unlock').draggable(devDragOptions());
 		$('.unlock').draggable('enable');
 		$('.unlock').mousedown(function(){
 			$('#scroll').addClass('nochilddrag');

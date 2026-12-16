@@ -54,6 +54,9 @@
 			<div class="cell">
 				<input name="selectable" type="checkbox" id=selectable class="form-control inputData" value="1" {if $v.selectable eq "1"}checked{/if} disabled/>
 			</div>
+			<div class="cell">
+				<input name="cabinet" type="checkbox" id=cabinet class="form-control inputData" value="1" {if $v.cabinet eq "1"}checked{/if} disabled/>
+			</div>
 			
 {*
 			<div class="cell">

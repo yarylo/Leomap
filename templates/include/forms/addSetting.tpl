@@ -33,6 +33,10 @@
 		<input name="selectable" type="checkbox" id=selectable class="form-control inputData" value="1" {if $response.selectable eq "1"}checked{/if}/>		
 	</div>
 	<div class="input-group form-group col-md-8">
+		<div for="cabinet" class="input-group-prepend col-md-6"><span class="input-group-text col-md-12">Шафа (ящик)</span></div>
+		<input name="cabinet" type="checkbox" id=cabinet class="form-control inputData" value="1" {if $response.cabinet eq "1"}checked{/if}/>		
+	</div>
+	<div class="input-group form-group col-md-8">
 		<div for="browser_conf" class="input-group-prepend col-md-6"><span class="input-group-text col-md-12">Налаштування через браузер</span></div>
 		<input name="browser_conf" type="checkbox" id=browser_conf class="form-control inputData" value="1" {if $response.browser_conf eq "1"}checked{/if}/>		
 	</div>

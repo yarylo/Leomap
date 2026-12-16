@@ -200,12 +200,12 @@ class Device extends App {
 	{	
 		$conds = array();
 		if($param =='select')
-			$conds[] = "`dt`.`selectable` = '1'";
+			$conds[] = "(`dt`.`selectable` = '1' OR `dt`.`cabinet` = '1')";
 		if($floor !== false && (int)$floor > 0)
 			$conds[] = "`d`.`floor` = '".(int)$floor."'";
 		$where = count($conds) ? "WHERE ".implode(' AND ', $conds)." " : '';
 		
-		$query = "SELECT `d`.*, `dt`.`size_w`, `dt`.`size_h`, `dt`.`icon`, `dt`.`color`, `d2`.`name` as pname  FROM `device` d LEFT JOIN `devicetype` dt ON `dt`.`id` = `d`.`device_type_id` LEFT JOIN `device` d2 ON `d2`.`id` = `d`.`parent_id` ".$where."  ORDER BY `d`.`parent_id`";
+		$query = "SELECT `d`.*, `dt`.`size_w`, `dt`.`size_h`, `dt`.`icon`, `dt`.`color`, `dt`.`cabinet`, `d2`.`name` as pname  FROM `device` d LEFT JOIN `devicetype` dt ON `dt`.`id` = `d`.`device_type_id` LEFT JOIN `device` d2 ON `d2`.`id` = `d`.`parent_id` ".$where."  ORDER BY `d`.`parent_id`";
 		
 		if($param == 'query_only'){
 			return $query;
@@ -228,13 +228,45 @@ class Device extends App {
 	{
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!=''){
 			
-			$id = $this->validInputData($_REQUEST['id']);
-			$left = $this->validInputData($_REQUEST['left']);
-			$top = $this->validInputData($_REQUEST['top']);
-			$query = "UPDATE `device` SET `left` = '".$left."', `top` = '".$top."' WHERE id = '".$id."'";		
-			$this->db->execute($query);
-			echo $query;
+			$id = (int)$this->validInputData($_REQUEST['id']);
+			$left = (float)$this->validInputData($_REQUEST['left']);
+			$top = (float)$this->validInputData($_REQUEST['top']);
+
+			$cur = $this->db->getRow("SELECT d.`left`, d.`top`, d.`floor`, dt.`cabinet` FROM `device` d LEFT JOIN `devicetype` dt ON dt.`id` = d.`device_type_id` WHERE d.`id` = ?", array($id));
+			$this->db->execute("UPDATE `device` SET `left` = ?, `top` = ? WHERE `id` = ?", array($left, $top, $id));
+
+			// Шафа (ящик): усі підключені до неї пристрої (включно з вкладеними) зсуваються разом із нею
+			if($cur && $cur['cabinet'] == 1){
+				$dx = $left - (float)$cur['left'];
+				$dy = $top - (float)$cur['top'];
+				$ids = $this->getChildrenIds($id, $cur['floor']);
+				if(($dx != 0 || $dy != 0) && count($ids) > 0){
+					$in = implode(',', array_map('intval', $ids));
+					$this->db->execute("UPDATE `device` SET `left` = `left` + ?, `top` = `top` + ? WHERE `id` IN (".$in.")", array($dx, $dy));
+				}
+			}
+			echo json_encode(array("ok"=>true));
 		}
+	}
+
+	// id пристроїв, підключених безпосередньо до шафи $id (та вміст вкладених шаф), на тому ж поверсі
+	function getChildrenIds($id, $floor)
+	{
+		$found = array();
+		$queue = array((int)$id);
+		while(count($queue) > 0){
+			$in = implode(',', array_map('intval', $queue));
+			$rows = $this->db->getArray("SELECT d.`id`, dt.`cabinet` FROM `device` d LEFT JOIN `devicetype` dt ON dt.`id` = d.`device_type_id` WHERE d.`parent_id` IN (".$in.") AND d.`floor` = ?", array($floor));
+			$queue = array();
+			foreach((array)$rows as $r){
+				$cid = (int)$r['id'];
+				if($cid != (int)$id && !isset($found[$cid])){
+					$found[$cid] = $cid;
+					if($r['cabinet'] == 1) $queue[] = $cid;
+				}
+			}
+		}
+		return array_values($found);
 	}
 
 /*	

@@ -4,6 +4,10 @@ require 'classes/App.php';
 require 'classes/Settings.php';
 
 $app = new App();
+
+// Шаблони завжди перевіряються на зміни, а стилі/скрипти оновлюються в браузері після кожної зміни файлу
+if(method_exists($tpl, 'setCompileCheck')) $tpl->setCompileCheck(1); else $tpl->compile_check = true;
+$tpl->assign('assetVer', max((int)@filemtime('style.css'), (int)@filemtime('assets/leomap.js')));
 $settings = new Settings();
 
 if($app->login()){	

@@ -10,8 +10,8 @@
 				<a href="/leomap/settings.php"><i class="fa fa-cog"></i> Налаштування</a>
 			</nav>
 		</div>
-		<button class="btn btn-success btn-block add" type="button" onclick="edit('Device','{$tab}','',{if isset($curFloor)}'{$curFloor}'{else}''{/if})"><i class="fa fa-plus"></i> Додати пристрій</button>
 		{if $tpl_name eq 'map'}
+		<button class="btn btn-success btn-block add" type="button" onclick="edit('Device','{$tab}','',{if isset($curFloor)}'{$curFloor}'{else}''{/if})"><i class="fa fa-plus"></i> Додати пристрій</button>
 		<div class="panel-section floor-panel">
 			<label for="floor_select"><i class="fa fa-building-o"></i> Поверх</label>
 			<select id="floor_select" class="form-control form-control-sm" onchange="changeFloor(this.value)">

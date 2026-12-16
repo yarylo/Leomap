@@ -12,7 +12,7 @@ class Settings extends App {
 	function tableTitle($part="DeviceType")
 	{	
 		$tableTitle = array(
-			"DeviceType"=>array("№"=>"55px",	"Name"=>"360px", "Ports"=>"50px", "Description"=>"", "Icon"=>"40px", "Width"=>"30px", "Height"=>"30px", "Ping"=>"20px", "Browser Conf"=>"150px", "Selectable"=>"20px")
+			"DeviceType"=>array("№"=>"55px",	"Name"=>"360px", "Ports"=>"50px", "Description"=>"", "Icon"=>"40px", "Width"=>"30px", "Height"=>"30px", "Ping"=>"20px", "Browser Conf"=>"150px", "Selectable"=>"20px", "Cabinet"=>"20px")
 		);
 		return $tableTitle[$part];
 	}
@@ -65,6 +65,14 @@ class Settings extends App {
 			$value .= ','.$pingValue;
 		}
 		
+		if(isset($_REQUEST['cabinet'])){
+			$fields .= ', cabinet';
+			$cabinetValue = $this->validInputData($_REQUEST['cabinet']); 
+			if($cabinetValue =='')
+				$cabinetValue = '0';
+			$value .= ','.$cabinetValue;
+		}
+		
 		if(isset($_REQUEST['selectable'])){
 			$fields .= ', selectable';
 			$selectableValue = $this->validInputData($_REQUEST['selectable']); 
@@ -105,7 +113,7 @@ class Settings extends App {
 			}
 		}else{
 			if($this->checkInsert($nameValue, $port_quantityValue, $id)==true){
-				$query = "UPDATE `devicetype` SET name = '".$nameValue."', `port_quantity` = '".$port_quantityValue."', `icon` = '".$iconValue."', `size_w` = '".$size_wValue."', `size_h` = '".$size_hValue."', `ping` = '".$pingValue."', `browser_conf` = '".$browser_confValue."', `selectable` = '".$selectableValue."', `description` = '".$descriptionValue."' ".$color." WHERE id = '".$id."'";		
+				$query = "UPDATE `devicetype` SET name = '".$nameValue."', `port_quantity` = '".$port_quantityValue."', `icon` = '".$iconValue."', `size_w` = '".$size_wValue."', `size_h` = '".$size_hValue."', `ping` = '".$pingValue."', `browser_conf` = '".$browser_confValue."', `selectable` = '".$selectableValue."', `cabinet` = '".$cabinetValue."', `description` = '".$descriptionValue."' ".$color." WHERE id = '".$id."'";		
 		
 				$this->db->execute($query);
 				$message = "Дані оновлено";
@@ -135,7 +143,7 @@ class Settings extends App {
 			$query="SELECT * FROM `devicetype` WHERE id = ".$id;
 			$response = $this->db->getRow($query);
 		}else{
-			$response = array('id'=>'', 'name'=>'', 'port_quantity'=>'', 'icon'=>'', 'size_w'=>'', 'size_h'=>'', 'ping'=>'', 'selectable'=>'', 'browser_conf'=>'', 'description'=>'', 'color'=>'');
+			$response = array('id'=>'', 'name'=>'', 'port_quantity'=>'', 'icon'=>'', 'size_w'=>'', 'size_h'=>'', 'ping'=>'', 'selectable'=>'', 'cabinet'=>'', 'browser_conf'=>'', 'description'=>'', 'color'=>'');
 		}
 
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!='')

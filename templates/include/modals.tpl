@@ -30,7 +30,9 @@
 		{include file="include/forms/$form.tpl"}
 	  </div>
 	  <div class="modal-footer">
-		{if $view neq 'view'}
+		{if $form eq 'addFloor'}
+		<button type="button" id="submit_button" class="btn btn-success" onclick="saveFloor()"><i class="fa fa-save"></i> Зберегти</button>
+		{elseif $view neq 'view'}
 		<button type="button" id="submit_button" class="btn btn-success" onclick="add('{$divID}', 'validForm')"><i class="fa fa-save"></i> Зберегти</button>
 		{/if}
 		<button type="button" class="btn btn-danger" data-target="modal" data-dismiss="modal"><i class="fa fa-close"></i> Закрити</button>	

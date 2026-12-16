@@ -24,12 +24,72 @@ function refreshTab(tab_ID, page){
 
 }
 
+function currentFloor(){
+	return $('#floor_select').length ? $('#floor_select').val() : '';
+}
+
+function changeFloor(id){
+	window.location.href = window.location.pathname + '?floor=' + encodeURIComponent(id);
+}
+
+function saveFloor(){
+	var name = $.trim($('#floor_name').val());
+	if(name == ''){
+		$('#floor_name').addClass('notvalid');
+		return;
+	}
+	var fd = new FormData();
+	fd.append('controller', 'Floor');
+	fd.append('action', 'add');
+	fd.append('id', $('#floor_id').val());
+	fd.append('name', name);
+	var file = $('#floor_image')[0].files[0];
+	if(file){
+		fd.append('image', file);
+	}
+	$('#submit_button').prop('disabled', true);
+	$.ajax({
+		url: 'index.php',
+		type: 'POST',
+		data: fd,
+		processData: false,
+		contentType: false,
+		dataType: 'json'
+	}).done(function(data){
+		if(data.ok){
+			changeFloor(data.floor_id);
+		}else{
+			$('#submit_button').prop('disabled', false);
+			$("#message").html(data.message);
+			showMessage();
+		}
+	}).fail(function(){
+		$('#submit_button').prop('disabled', false);
+		$("#message").html("Помилка завантаження. Перевірте розмір файлу.");
+		showMessage();
+	});
+}
+
+function deleteFloor(id){
+	if(!id || !confirm('Видалити поточний поверх разом зі схемою?')){
+		return;
+	}
+	$.post("index.php", {controller: 'Floor', action: 'delete', id: id}, function(data){
+		$("#message").html(data.message);
+		showMessage();
+		if(data.ok){
+			setTimeout(function(){ window.location.href = window.location.pathname; }, 800);
+		}
+	}, 'json');
+}
+
 function add(divID, validFunction){
 	var refresh = $('#refresh').val();
 	
 	if(window[validFunction]('submit','required') == true){
 		var param ={};
 		param['action']='add';
+		param['current_floor']=currentFloor();
 		$('.inputData').each(function(){
 			var name = $(this).attr('name');
 			var type = $(this).attr('type');
@@ -114,6 +174,7 @@ function del(Controller, refreshDiv, ID, param, refresh){
 		id: ID,
 		parameter: param,
 		refreshTab: refreshDiv,
+		current_floor: currentFloor(),
 		refresh: refresh		
 	},
 	function(data){

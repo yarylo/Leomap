@@ -56,12 +56,14 @@ class Device extends App {
 			$value .= ",'".$device_type_idValue."'";
 		}
 		
+		$curFloor = isset($_REQUEST['current_floor']) ? (int)$this->validInputData($_REQUEST['current_floor']) : 0;
+
 		if(isset($_REQUEST['floor'])){
 			$fields .= ', floor';
 			$floorValue = $this->validInputData($_REQUEST['floor']); 
 			
 			if($floorValue == '')
-				$floorValue = "1";
+				$floorValue = ($curFloor > 0) ? $curFloor : "1";
 			$value .= ",'".$floorValue."'";
 		}
 		
@@ -102,9 +104,8 @@ class Device extends App {
 		}
 		
 		$this->tpl->assign("tableTitle", $this->tableTitle('Device'));	
-//		$this->tpl->assign("pageno", $this->getPage());
-//		$this->tpl->assign("totalPages", $this->totalPages($get));		
-		$this->tpl->assign("list", $this->getDevice());			
+		$this->tpl->assign("list", $this->getDevice(false, $curFloor));
+		$this->tpl->assign("floorMap", $this->getFloorRow($curFloor));
 		$this->tpl->assign("tab", 'Device');
 		$main = $this->tpl->fetch('include/map.tpl');
 		echo json_encode(array("message"=>$message,"main"=>$main));
@@ -120,6 +121,8 @@ class Device extends App {
 
 			$query="SELECT * FROM `device` WHERE id = ".$id;
 			$response = $this->db->getRow($query);
+		}elseif(isset($_REQUEST['param']) && (int)$_REQUEST['param'] > 0){
+			$response = array('floor'=>(int)$_REQUEST['param']);
 		}
 
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!='')
@@ -132,6 +135,7 @@ class Device extends App {
 		$this->tpl->assign("controller", 'Device');		
 		$this->tpl->assign("parent_id", array(""=>"Виберіть пристрій")+$this->getDevice('select'));		
 		$this->tpl->assign("devicetype", $devicetype->getDeviceType('select'));		
+		$this->tpl->assign("floor", $this->getFloors('select'));
 		$this->tpl->assign("divID", 'device');		
 		$this->tpl->assign("response", $response);		
 		$this->tpl->display('include/modals.tpl');			
@@ -157,14 +161,11 @@ class Device extends App {
 			}else
 				$message = "Дані вже використовуються. Дані не видалено";
 			
-			$this->tpl->assign("tableTitle", $this->tableTitle('DeviceType'));	
-//			$this->tpl->assign("tabTitle", parent::getTabTitle($tab));	
-//			$this->tpl->assign("tab", $tab);
-//			$this->tpl->assign("pageno", $this->getPage());
-//			$this->tpl->assign("totalPages", $this->totalPages($get));
-			$this->tpl->assign("list", $this->getDeviceType());			
-//			$this->tpl->display('include/settings.tpl');
-			$main = $this->tpl->fetch('include/settings.tpl');
+			$curFloor = isset($_REQUEST['current_floor']) ? (int)$this->validInputData($_REQUEST['current_floor']) : 0;
+			$this->tpl->assign("list", $this->getDevice(false, $curFloor));
+			$this->tpl->assign("floorMap", $this->getFloorRow($curFloor));
+			$this->tpl->assign("tab", 'Device');
+			$main = $this->tpl->fetch('include/map.tpl');
 			echo json_encode(array("message"=>$message,"main"=>$main));
 		}
 
@@ -172,7 +173,7 @@ class Device extends App {
 	
 	function getDelete($tab = false, $id = false)
 	{	
-		$query = "SELECT `name`  FROM `devicetype` Where `id`='".$id."'";
+		$query = "SELECT `name`  FROM `device` Where `id`='".(int)$id."'";
 		return $this->db->getOne($query);
 	}
 
@@ -193,11 +194,14 @@ class Device extends App {
 		return true;
 	}
 
-	function getDevice($param = false)
+	function getDevice($param = false, $floor = false)
 	{	
-		$where = '';
+		$conds = array();
 		if($param =='select')
-			$where = "WHERE `dt`.`selectable` = '1' ";
+			$conds[] = "`dt`.`selectable` = '1'";
+		if($floor !== false && (int)$floor > 0)
+			$conds[] = "`d`.`floor` = '".(int)$floor."'";
+		$where = count($conds) ? "WHERE ".implode(' AND ', $conds)." " : '';
 		
 		$query = "SELECT `d`.*, `dt`.`size_w`, `dt`.`size_h`, `dt`.`icon`, `dt`.`color`, `d2`.`name` as pname  FROM `device` d LEFT JOIN `devicetype` dt ON `dt`.`id` = `d`.`device_type_id` LEFT JOIN `device` d2 ON `d2`.`id` = `d`.`parent_id` ".$where."  ORDER BY `d`.`parent_id`";
 		
@@ -245,4 +249,4 @@ class Device extends App {
 */	
 }
 
-?>
+?>

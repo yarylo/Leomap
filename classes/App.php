@@ -117,8 +117,43 @@ class App {
 		return $_SERVER['REQUEST_URI'];
 	}
 
+	// Поверхи: 'select' => array(id => name), інакше array(id => рядок)
+	function getFloors($param = false)
+	{
+		$floors = array();
+		foreach ((array)$this->db->getArray("SELECT * FROM `floors` ORDER BY `id`") as $f){
+			$floors[$f['id']] = ($param == 'select') ? $f['name'] : $f;
+		}
+		return $floors;
+	}
+
+	// Дані поверху для карти (схема + розміри). Якщо поверху немає - порожня карта за замовчуванням.
+	function getFloorRow($id = false)
+	{
+		$row = false;
+		if($id)
+			$row = $this->db->getRow("SELECT * FROM `floors` WHERE `id` = ?", array((int)$id));
+		if(!$row)
+			$row = array('id'=>0, 'name'=>'', 'image'=>'', 'width'=>3277, 'height'=>2892);
+		return $row;
+	}
+
+	// Вибраний поверх: ?floor=ID, інакше останній вибраний (cookie), інакше перший
+	function getCurrentFloor()
+	{
+		$floors = $this->getFloors('select');
+		if(isset($_GET['floor']) && isset($floors[(int)$_GET['floor']])){
+			$id = (int)$_GET['floor'];
+			@setcookie('leomap_floor', $id, time()+86400*365);
+			return $id;
+		}
+		if(isset($_COOKIE['leomap_floor']) && isset($floors[(int)$_COOKIE['leomap_floor']]))
+			return (int)$_COOKIE['leomap_floor'];
+		return (int)key($floors);
+	}
+
 	function getSelect()
-	{	
+	{
 		if(isset($_REQUEST['select_tab']) && $_REQUEST['select_tab']!='')
 			$select = $this->validInputData($_REQUEST['select_tab'], 'v');
 		$get = 'get'.$select;

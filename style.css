@@ -236,6 +236,19 @@ body{
 	color: #2980b9;
 	font-weight: bold;
 }
+.floor-panel{
+	margin: 8px 0;
+	padding: 8px;
+	background: rgba(255,255,255,0.85);
+	border-radius: 5px;
+}
+.floor-panel label{
+	font-weight: bold;
+	margin-bottom: 4px;
+}
+.floor-buttons{
+	margin-top: 6px;
+}
 .color-view{
 	position:absolute;
 	float:left;

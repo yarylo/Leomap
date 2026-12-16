@@ -52,7 +52,12 @@ if($app->login()){
 		$tpl->assign("tab", 'Device');
 		//$tpl->assign("cmenu", $app->getCMenu('EventHistory'));
 		$tpl->assign("curUrl", $app->getUrl());
-		$tpl->assign("list", $device->getDevice());
+		$floors = $app->getFloors('select');
+		$curFloor = $app->getCurrentFloor();
+		$tpl->assign("floors", $floors);
+		$tpl->assign("curFloor", $curFloor);
+		$tpl->assign("floorMap", $app->getFloorRow($curFloor));
+		$tpl->assign("list", $device->getDevice(false, $curFloor));
 		$tpl->assign("user", $user);
 		$tpl->assign("tpl_name", "map");
 		$tpl->display('index.tpl');

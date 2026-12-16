@@ -2,33 +2,38 @@
 
 
 <div class="main">
-	<div class="controll">
-	<span class="user">{$smarty.const.USER}</span>
-	<a href="/leomap/">Home</a> | <a href="/leomap/settings.php">Settings</a>
-	<div class="col-md-2 row">
-		<button class="btn btn-success btn-sm margin-5 add" type="button" onclick="edit('Device','{$tab}','',{if isset($curFloor)}'{$curFloor}'{else}''{/if})"><i class="fa fa-plus"></i> Додати пристрій</button>
-	</div>
-	{if $tpl_name eq 'map'}
-	<div class="floor-panel">
-		<label for="floor_select">Поверх:</label>
-		<select id="floor_select" class="form-control form-control-sm" onchange="changeFloor(this.value)">
-			{html_options options=$floors selected=$curFloor}
-		</select>
-		<div class="floor-buttons">
-			<button class="btn btn-primary btn-sm" type="button" title="Додати поверх" onclick="edit('Floor','','')"><i class="fa fa-plus"></i></button>
-			<button class="btn btn-warning btn-sm" type="button" title="Редагувати поверх / змінити схему" onclick="edit('Floor','','{$curFloor}')" {if !$curFloor}disabled{/if}><i class="fa fa-edit"></i></button>
-			<button class="btn btn-danger btn-sm" type="button" title="Видалити поверх" onclick="deleteFloor('{$curFloor}')" {if !$curFloor}disabled{/if}><i class="fa fa-trash"></i></button>
+	<div class="controll{if $tpl_name eq 'map'} controll-map{/if}">
+		<div class="panel-head">
+			<span class="user"><i class="fa fa-user-circle"></i> {$smarty.const.USER}</span>
+			<nav class="panel-nav">
+				<a href="/leomap/"><i class="fa fa-map-o"></i> Карта</a>
+				<a href="/leomap/settings.php"><i class="fa fa-cog"></i> Налаштування</a>
+			</nav>
 		</div>
-	</div>
-	{/if}
-		<div id="controll">
-			<button id="lock" >LOCK</button>
-			<button id="unlock" >UNLOCK</button>
-
-			<br/>
-			<button id="zplus" >+</button>
-			<button id="zminus" >-</button>
+		<button class="btn btn-success btn-block add" type="button" onclick="edit('Device','{$tab}','',{if isset($curFloor)}'{$curFloor}'{else}''{/if})"><i class="fa fa-plus"></i> Додати пристрій</button>
+		{if $tpl_name eq 'map'}
+		<div class="panel-section floor-panel">
+			<label for="floor_select"><i class="fa fa-building-o"></i> Поверх</label>
+			<select id="floor_select" class="form-control form-control-sm" onchange="changeFloor(this.value)">
+				{html_options options=$floors selected=$curFloor}
+			</select>
+			<div class="btn-group btn-group-sm floor-buttons" role="group">
+				<button class="btn btn-outline-primary" type="button" title="Додати поверх" onclick="edit('Floor','','')"><i class="fa fa-plus"></i></button>
+				<button class="btn btn-outline-secondary" type="button" title="Редагувати поверх / змінити схему" onclick="edit('Floor','','{$curFloor}')" {if !$curFloor}disabled{/if}><i class="fa fa-pencil"></i></button>
+				<button class="btn btn-outline-danger" type="button" title="Видалити поверх" onclick="deleteFloor('{$curFloor}')" {if !$curFloor}disabled{/if}><i class="fa fa-trash"></i></button>
+			</div>
 		</div>
+		<div class="panel-section" id="controll">
+			<div class="btn-group btn-group-sm" role="group">
+				<button id="lock" class="btn btn-outline-secondary" type="button" title="Заблокувати пристрої"><i class="fa fa-lock"></i> Блок</button>
+				<button id="unlock" class="btn btn-outline-secondary" type="button" title="Розблокувати для переміщення"><i class="fa fa-unlock"></i> Рух</button>
+			</div>
+			<div class="btn-group btn-group-sm" role="group">
+				<button id="zplus" class="btn btn-outline-secondary" type="button" title="Збільшити"><i class="fa fa-search-plus"></i></button>
+				<button id="zminus" class="btn btn-outline-secondary" type="button" title="Зменшити"><i class="fa fa-search-minus"></i></button>
+			</div>
+		</div>
+		{/if}
 	</div>
 	<div class="scroll">
 		<div id="scroll" class="dragscroll">

@@ -121,7 +121,12 @@ class App {
 	function getFloors($param = false)
 	{
 		$floors = array();
-		foreach ((array)$this->db->getArray("SELECT * FROM `floors` ORDER BY `id`") as $f){
+		try{
+			$rows = $this->db->getArray("SELECT * FROM `floors` ORDER BY `id`");
+		}catch(Throwable $e){
+			$rows = array(); // таблиці floors ще немає (не виконано sql/floors.sql)
+		}
+		foreach ((array)$rows as $f){
 			$floors[$f['id']] = ($param == 'select') ? $f['name'] : $f;
 		}
 		return $floors;
@@ -131,8 +136,13 @@ class App {
 	function getFloorRow($id = false)
 	{
 		$row = false;
-		if($id)
-			$row = $this->db->getRow("SELECT * FROM `floors` WHERE `id` = ?", array((int)$id));
+		if($id){
+			try{
+				$row = $this->db->getRow("SELECT * FROM `floors` WHERE `id` = ?", array((int)$id));
+			}catch(Throwable $e){
+				$row = false;
+			}
+		}
 		if(!$row)
 			$row = array('id'=>0, 'name'=>'', 'image'=>'', 'width'=>3277, 'height'=>2892);
 		return $row;

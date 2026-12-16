@@ -138,13 +138,13 @@ function edit(Controller, TAB, id, param, refresh){
 	},
 		function(data){			
 			$("#addEdit").html(data);
+			$('#addEdit').modal();
+			contextMenu();
 		}
-	);
-	setTimeout(function()
-	{
-		$('#addEdit').modal();
-		contextMenu();
-	}, 700);	
+	).fail(function(xhr){
+		$("#message").html("Не вдалося відкрити форму (помилка сервера " + xhr.status + ")");
+		showMessage();
+	});
 }
 function view(Controller, TAB, id){	
 	$.post("index.php",

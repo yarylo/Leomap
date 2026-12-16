@@ -36,7 +36,7 @@ class Settings extends App {
 		if(isset($_REQUEST['icon'])){
 			$fields .= ', icon';
 			$iconValue = $this->validInputData($_REQUEST['icon'],'v'); 
-			$value .= ','.$iconValue;
+			$value .= ",'".$iconValue."'";
 		}
 		
 		if(isset($_REQUEST['size_w'])){
@@ -75,9 +75,9 @@ class Settings extends App {
 		if(isset($_REQUEST['browser_conf'])){
 			$fields .= ', browser_conf';
 			$browser_confValue = $this->validInputData($_REQUEST['browser_conf']); 
-			if($selectableValue =='')
-				$selectableValue = '0';
-			$value .= ','.$selectableValue;
+			if($browser_confValue =='')
+				$browser_confValue = '0';
+			$value .= ','.$browser_confValue;
 		}
 		
 		if(isset($_REQUEST['description'])){
@@ -89,7 +89,7 @@ class Settings extends App {
 		if(isset($_REQUEST['color'])){
 			$fields .= ', color';
 			$colorValue = $this->validInputData($_REQUEST['color'],'v'); 
-			$value .= ','.$colorValue;
+			$value .= ",'".$colorValue."'";
 			$color = '';
 			$color = ", color='".$colorValue."'";
 		}
@@ -120,6 +120,8 @@ class Settings extends App {
 //		$this->tpl->assign("pageno", $this->getPage());
 //		$this->tpl->assign("totalPages", $this->totalPages($get));		
 		$this->tpl->assign("list", $this->getDeviceType());			
+		$this->tpl->assign("tab", 'DeviceType');
+		$this->tpl->assign("tabTitle", '');
 		$main = $this->tpl->fetch('include/settings.tpl');
 		echo json_encode(array("message"=>$message,"main"=>$main));
 	}
@@ -132,6 +134,8 @@ class Settings extends App {
 
 			$query="SELECT * FROM `devicetype` WHERE id = ".$id;
 			$response = $this->db->getRow($query);
+		}else{
+			$response = array('id'=>'', 'name'=>'', 'port_quantity'=>'', 'icon'=>'', 'size_w'=>'', 'size_h'=>'', 'ping'=>'', 'selectable'=>'', 'browser_conf'=>'', 'description'=>'', 'color'=>'');
 		}
 
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!='')
@@ -174,6 +178,8 @@ class Settings extends App {
 //			$this->tpl->assign("pageno", $this->getPage());
 //			$this->tpl->assign("totalPages", $this->totalPages($get));
 			$this->tpl->assign("list", $this->getDeviceType());			
+		$this->tpl->assign("tab", 'DeviceType');
+		$this->tpl->assign("tabTitle", '');
 //			$this->tpl->display('include/settings.tpl');
 			$main = $this->tpl->fetch('include/settings.tpl');
 			echo json_encode(array("message"=>$message,"main"=>$main));

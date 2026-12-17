@@ -1,5 +1,11 @@
 <?php
-class Settings extends App {
+class Settings extends ScopedApp {
+	
+	// Типи пристроїв спільні для всіх заводів, тому редагує їх лише супер-адмін
+	function canDo($action)
+	{
+		return $this->isSuper();
+	}
 	
 	function tableTitle($part="DeviceType")
 	{	

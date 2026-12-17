@@ -196,6 +196,16 @@ class Device extends App {
 		return true;
 	}
 
+	// Типи пристроїв для фільтра на карті: id => назва
+	function getTypeOptions()
+	{
+		$types = array();
+		foreach ((array)$this->db->getArray("SELECT `id`, `name` FROM `devicetype` ORDER BY `name`") as $t){
+			$types[$t['id']] = $t['name'];
+		}
+		return $types;
+	}
+
 	function getDevice($param = false, $floor = false)
 	{	
 		$conds = array();

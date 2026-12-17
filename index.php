@@ -55,6 +55,7 @@ if($app->login()){
 		$floors = $app->getFloors('select');
 		$curFloor = $app->getCurrentFloor();
 		$tpl->assign("floors", $floors);
+		$tpl->assign("typeOptions", array(""=>"Усі типи")+$device->getTypeOptions());
 		$tpl->assign("curFloor", $curFloor);
 		$tpl->assign("floorMap", $app->getFloorRow($curFloor));
 		$tpl->assign("list", $device->getDevice(false, $curFloor));

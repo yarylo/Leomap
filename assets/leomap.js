@@ -108,6 +108,7 @@ function add(divID, validFunction){
 			function(data){
 				if(refresh != 'false'){ 
 					$("#scroll").html(data.main);
+					applyHighlight();
 				}
 				if(data.message){
 					$("#message").html(data.message);
@@ -180,6 +181,7 @@ function del(Controller, refreshDiv, ID, param, refresh){
 	function(data){
 		if(param == 1 && refresh == true){
 			$("#scroll").html(data.main);
+			applyHighlight();
 			if(data.message){
 				$("#message").html(data.message);
 				showMessage();
@@ -664,4 +666,57 @@ jQuery(document).ready(function() {
 	});
 
 	$(window).on('resize', clamp);
+});
+
+// Підсвітка пристроїв за типом та/або назвою (пошук від 3 символів)
+function applyHighlight(){
+	var type = $('#type_filter').val() || '';
+	var q = $.trim($('#device_search').val() || '').toLowerCase();
+	var byName = q.length >= 3;
+	var active = (type !== '') || byName;
+	var found = 0;
+
+	$('.droppable').each(function(){
+		var $d = $(this);
+		if(!active){
+			$d.removeClass('hl dim');
+			return;
+		}
+		var name = String($d.attr('data-name') || '').toLowerCase();
+		var match = (type === '' || String($d.attr('data-type')) === String(type)) && (!byName || name.indexOf(q) !== -1);
+		$d.toggleClass('hl', match).toggleClass('dim', !match);
+		if(match) found++;
+	});
+
+	var $res = $('#search_result');
+	if(!active){
+		$res.text(q.length > 0 ? 'Введіть ще ' + (3 - q.length) + ' симв. для пошуку' : '');
+	}else{
+		$res.text('Знайдено: ' + found);
+	}
+}
+
+function clearHighlight(){
+	$('#type_filter').val('');
+	$('#device_search').val('');
+	applyHighlight();
+}
+
+// Прокрутити карту до першого знайденого пристрою
+function scrollToFirstMatch(){
+	var $el = $('.droppable.hl').first();
+	if(!$el.length) return;
+	var $sc = $('.dragscroll');
+	var pos = $el.position();
+	$sc.stop().animate({
+		scrollLeft: Math.max(0, pos.left - $sc.width() / 2),
+		scrollTop: Math.max(0, pos.top - $sc.height() / 2)
+	}, 300);
+}
+
+jQuery(document).ready(function() {
+	$('#device_search').on('input', applyHighlight).on('keyup', function(e){
+		if(e.keyCode == 13){ scrollToFirstMatch(); }
+	});
+	applyHighlight();
 });

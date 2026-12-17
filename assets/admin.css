@@ -1,0 +1,83 @@
+/* Адміністрування та заводи */
+.user-group{
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.panel-admin{
+	display: inline-block;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	text-align: center;
+	border-radius: 50%;
+	background: #f1f4f7;
+	color: #2c3e50;
+	text-decoration: none;
+}
+.panel-admin:hover,
+.panel-admin.active{
+	background: #58a8dd;
+	color: #fff;
+	text-decoration: none;
+}
+.no-factory{
+	font-size: 12px;
+	color: #b94a48;
+}
+.factory-panel label{
+	font-weight: bold;
+	font-size: 13px;
+	margin-bottom: 4px;
+	color: #2c3e50;
+}
+
+.admin-page{
+	padding: 10px 15px;
+}
+.admin-toolbar{
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin: 10px 0;
+}
+.admin-toolbar h4{
+	margin: 0;
+	color: #2c3e50;
+}
+.admin-page .action{
+	cursor: pointer;
+	color: #2980b9;
+}
+.admin-page .action:hover{
+	color: #ea6153;
+}
+.role-badge{
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 10px;
+	font-size: 12px;
+	background: #e8f1f8;
+	color: #2980b9;
+}
+.role-badge.role-superadmin{
+	background: #ea6153;
+	color: #fff;
+}
+.role-badge.role-admin{
+	background: #58a8dd;
+	color: #fff;
+}
+.factory-checks{
+	height: auto;
+	max-height: 180px;
+	overflow-y: auto;
+}
+.factory-check{
+	display: block;
+	margin: 2px 0;
+	font-weight: normal;
+}
+.factory-check input{
+	margin-right: 6px;
+}

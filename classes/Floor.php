@@ -1,5 +1,5 @@
 <?php
-class Floor extends App {
+class Floor extends ScopedApp {
 	const UPLOAD_DIR = 'uploads/floors/';
 	const MAX_SIZE   = 20971520; // 20 MB
 
@@ -15,11 +15,23 @@ class Floor extends App {
 		$name = isset($_REQUEST['name']) ? trim(strip_tags($_REQUEST['name'])) : '';
 		$name = mb_substr($name, 0, 100);
 
+		// Поверх редагує супер-адмін або адмін заводу, до якого він належить;
+		// новий поверх додається до вибраного заводу
+		if($id > 0){
+			if(!$this->canEditFloor($id))
+				return $this->respond(false, "Недостатньо прав для цієї дії");
+			$factory = $this->floorFactory($id);
+		}else{
+			$factory = $this->getCurrentFactory();
+			if(!$this->canManageFactory($factory))
+				return $this->respond(false, "Недостатньо прав для цієї дії");
+		}
+
 		if($name === ''){
 			return $this->respond(false, "Вкажіть назву поверху");
 		}
-		if($this->db->getOne("SELECT COUNT(`id`) FROM `floors` WHERE `name` = ? AND `id` <> ?", array($name, $id)) >= 1){
-			return $this->respond(false, "Поверх з такою назвою вже існує");
+		if($this->db->getOne("SELECT COUNT(`id`) FROM `floors` WHERE `name` = ? AND `id` <> ? AND `factory_id` = ?", array($name, $id, $factory)) >= 1){
+			return $this->respond(false, "Поверх з такою назвою вже існує на цьому заводі");
 		}
 
 		$img = null;
@@ -46,10 +58,10 @@ class Floor extends App {
 		}
 
 		if($img){
-			$this->db->execute("INSERT INTO `floors` (`name`, `image`, `width`, `height`) VALUES (?, ?, ?, ?)",
-				array($name, $img[0], $img[1], $img[2]));
+			$this->db->execute("INSERT INTO `floors` (`name`, `image`, `width`, `height`, `factory_id`) VALUES (?, ?, ?, ?, ?)",
+				array($name, $img[0], $img[1], $img[2], $factory));
 		}else{
-			$this->db->execute("INSERT INTO `floors` (`name`) VALUES (?)", array($name));
+			$this->db->execute("INSERT INTO `floors` (`name`, `factory_id`) VALUES (?, ?)", array($name, $factory));
 		}
 		return $this->respond(true, "Поверх додано", array("floor_id"=>(int)$this->db->Insert_ID()));
 	}
@@ -59,7 +71,11 @@ class Floor extends App {
 		$response = '';
 		$id = isset($_REQUEST['id']) ? (int)$_REQUEST['id'] : 0;
 		if($id > 0){
+			if(!$this->canEditFloor($id))
+				return $this->denyHtml();
 			$response = $this->db->getRow("SELECT * FROM `floors` WHERE `id` = ?", array($id));
+		}elseif(!$this->canEditCurrent()){
+			return $this->denyHtml();
 		}
 		$title = ($id > 0 && $response) ? 'Редагувати поверх ( '.htmlspecialchars($response['name']).' )' : 'Додати поверх';
 
@@ -74,6 +90,9 @@ class Floor extends App {
 	function delete()
 	{
 		$id = isset($_REQUEST['id']) ? (int)$_REQUEST['id'] : 0;
+		if(!$this->canEditFloor($id)){
+			return $this->respond(false, "Недостатньо прав для цієї дії");
+		}
 		$row = $this->db->getRow("SELECT * FROM `floors` WHERE `id` = ?", array($id));
 		if(!$row){
 			return $this->respond(false, "Поверх не знайдено");

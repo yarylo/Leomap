@@ -1,8 +1,14 @@
 <?php
-class Device extends App {
+class Device extends ScopedApp {
 	function add()
 	{
 		$id = $this->validInputData($_REQUEST['id']);
+
+		// Редагувати пристрій може лише супер-адмін або адмін його заводу
+		$isInsert = isset($_REQUEST['id']) && $_REQUEST['id']=='';
+		if(!$isInsert && !$this->canEditDevice((int)$id))
+			return $this->denyJson();
+
 		$fields = 'name';
 		$nameValue = $this->validInputData($_REQUEST['name'],'v');
 		$value = "'".$nameValue."'";
@@ -42,13 +48,30 @@ class Device extends App {
 		
 		$curFloor = isset($_REQUEST['current_floor']) ? (int)$this->validInputData($_REQUEST['current_floor']) : 0;
 
+		// Поверх обов'язковий: якщо не передано - беремо поточний, інакше перший поверх вибраного заводу
+		if(!isset($_REQUEST['floor']))
+			$_REQUEST['floor'] = '';
+		$factoryFloors = $this->getFloors('select');
+		
 		if(isset($_REQUEST['floor'])){
 			$fields .= ', floor';
 			$floorValue = $this->validInputData($_REQUEST['floor']); 
 			
 			if($floorValue == '')
-				$floorValue = ($curFloor > 0) ? $curFloor : "1";
+				$floorValue = ($curFloor > 0) ? $curFloor : (int)key($factoryFloors);
 			$value .= ",'".$floorValue."'";
+		}
+
+		if((int)$floorValue <= 0)
+			return $this->denyJson("Спочатку додайте поверх");
+		if(!$this->canEditFloor((int)$floorValue))
+			return $this->denyJson("Немає прав редагувати цей поверх");
+
+		// Пристрій, до якого підключаємо, має бути з того самого заводу
+		if(isset($parent_idValue) && (int)$parent_idValue > 0){
+			$parentFactory = $this->floorFactory($this->deviceFloor((int)$parent_idValue));
+			if($parentFactory != $this->floorFactory((int)$floorValue))
+				return $this->denyJson("Не можна підключити до пристрою з іншого заводу");
 		}
 		
 		if(isset($_REQUEST['description'])){
@@ -58,7 +81,7 @@ class Device extends App {
 		}
 		
 		
-		if(isset($_REQUEST['id']) && $_REQUEST['id']==''){
+		if($isInsert){
 			if($this->checkInsert($nameValue)==true){
 				$query = "INSERT INTO `device` (".$fields.") VALUES (".$value.")";
 				
@@ -89,7 +112,7 @@ class Device extends App {
 									`device_type_id` = '".$device_type_idValue."', 
 									`floor` = '".$floorValue."', 
 									`description` = '".$descriptionValue."' 
-						 WHERE id = '".$id."'";		
+						 WHERE id = '".(int)$id."'";		
 		
 				$this->db->execute($query);
 				$message = "Дані оновлено";
@@ -111,14 +134,21 @@ class Device extends App {
 	{			
 		$response = '';
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!=''){
-			$id = $this->validInputData($_REQUEST['id']);
+			$id = (int)$this->validInputData($_REQUEST['id']);
+			if(!$this->canEditDevice($id))
+				return $this->denyHtml();
 
 			$query="SELECT * FROM `device` WHERE id = ".$id;
 			$response = $this->db->getRow($query);
 		}else{
 			$response = array('id'=>'', 'name'=>'', 'parent_id'=>'', 'ip'=>'', 'port'=>'', 'device_type_id'=>'', 'floor'=>'', 'description'=>'');
-			if(isset($_REQUEST['param']) && (int)$_REQUEST['param'] > 0)
+			if(isset($_REQUEST['param']) && (int)$_REQUEST['param'] > 0){
+				if(!$this->canEditFloor((int)$_REQUEST['param']))
+					return $this->denyHtml();
 				$response['floor'] = (int)$_REQUEST['param'];
+			}elseif(!$this->canEditCurrent()){
+				return $this->denyHtml();
+			}
 		}
 
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!='')
@@ -140,6 +170,8 @@ class Device extends App {
 	function delete()
 	{		
 		$id = $this->validInputData($_REQUEST['id']);
+		if(!$this->canEditDevice((int)$id))
+			return $this->denyJson();
 		$tab = $this->validInputData($_REQUEST['refreshTab'], 'v');
 		if(!isset($_REQUEST['parameter']) || $_REQUEST['parameter'] != 1){			
 			$this->tpl->assign("confirm", 'confirm');
@@ -147,7 +179,7 @@ class Device extends App {
 			$main = $this->tpl->fetch('include/modals.tpl');
 			echo json_encode(array("main"=>$main));
 		} else {
-			$query = "DELETE FROM `device` WHERE `id`='".$id."'";
+			$query = "DELETE FROM `device` WHERE `id`='".(int)$id."'";
 			
 			if($this->checkDel($id) == true){
 				$this->db->execute($query);	
@@ -175,7 +207,7 @@ class Device extends App {
 	{	
 		$where = '';
 		if($id>0)
-			$where = " AND `id` <> '".$id."'";
+			$where = " AND `id` <> '".(int)$id."'";
 		$query = "SELECT COUNT(`id`) FROM `device` WHERE (`name` like '".$name."') ".$where;				
 		if($this->db->getOne($query)>=1)				
 			return false;
@@ -227,19 +259,24 @@ class Device extends App {
 		return $types;
 	}
 
+	// Пристрої лише вибраного заводу (за потреби - лише одного його поверху)
 	function getDevice($param = false, $floor = false)
 	{	
-		$conds = array();
+		$fid = $this->getCurrentFactory();
+		if($fid <= 0)
+			return array();
+
+		$conds = array("`fl`.`factory_id` = '".(int)$fid."'");
 		if($param =='select')
 			$conds[] = "(`dt`.`selectable` = '1' OR `dt`.`cabinet` = '1')";
 		if($floor !== false && (int)$floor > 0)
 			$conds[] = "`d`.`floor` = '".(int)$floor."'";
-		$where = count($conds) ? "WHERE ".implode(' AND ', $conds)." " : '';
+		$where = "WHERE ".implode(' AND ', $conds)." ";
 		
-		$query = "SELECT `d`.*, `dt`.`size_w`, `dt`.`size_h`, `dt`.`icon`, `dt`.`color`, `dt`.`cabinet`, `d2`.`name` as pname  FROM `device` d LEFT JOIN `devicetype` dt ON `dt`.`id` = `d`.`device_type_id` LEFT JOIN `device` d2 ON `d2`.`id` = `d`.`parent_id` ".$where."  ORDER BY `d`.`parent_id`";
+		$query = "SELECT `d`.*, `dt`.`size_w`, `dt`.`size_h`, `dt`.`icon`, `dt`.`color`, `dt`.`cabinet`, `d2`.`name` as pname  FROM `device` d INNER JOIN `floors` fl ON `fl`.`id` = `d`.`floor` LEFT JOIN `devicetype` dt ON `dt`.`id` = `d`.`device_type_id` LEFT JOIN `device` d2 ON `d2`.`id` = `d`.`parent_id` ".$where."  ORDER BY `d`.`parent_id`";
 		
 		$devices = array();
-		foreach ($this->db->getArray($query) as $d){
+		foreach ((array)$this->db->getArray($query) as $d){
 			if($param =='select')
 				$devices[$d['id']]=(empty($d['pname']))? $d['name'] : $d['name'].'('.$d['pname'].')';
 			else{
@@ -255,6 +292,8 @@ class Device extends App {
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!=''){
 			
 			$id = (int)$this->validInputData($_REQUEST['id']);
+			if(!$this->canEditDevice($id))
+				return $this->denyJson();
 			$left = (float)$this->validInputData($_REQUEST['left']);
 			$top = (float)$this->validInputData($_REQUEST['top']);
 
@@ -297,4 +336,4 @@ class Device extends App {
 
 }
 
-?>
+?>

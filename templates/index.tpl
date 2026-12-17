@@ -24,6 +24,19 @@
 				<button class="btn btn-outline-danger" type="button" title="Видалити поверх" onclick="deleteFloor('{$curFloor}')" {if !$curFloor}disabled{/if}><i class="fa fa-trash"></i></button>
 			</div>
 		</div>
+		<div class="panel-section search-panel">
+			<label for="type_filter"><i class="fa fa-search"></i> Підсвітити на карті</label>
+			<select id="type_filter" class="form-control form-control-sm" onchange="applyHighlight()">
+				{html_options options=$typeOptions}
+			</select>
+			<div class="input-group input-group-sm search-input">
+				<input type="text" id="device_search" class="form-control" placeholder="Пошук за назвою (від 3 символів)" autocomplete="off">
+				<div class="input-group-append">
+					<button class="btn btn-outline-secondary" type="button" id="clear_search" title="Скинути" onclick="clearHighlight()"><i class="fa fa-times"></i></button>
+				</div>
+			</div>
+			<div id="search_result" class="search-result"></div>
+		</div>
 		<div class="panel-section" id="controll">
 			<div class="btn-group btn-group-sm" role="group">
 				<button id="lock" class="btn btn-outline-secondary" type="button" title="Заблокувати пристрої"><i class="fa fa-lock"></i> Блок</button>

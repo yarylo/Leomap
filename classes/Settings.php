@@ -1,14 +1,6 @@
 <?php
 class Settings extends App {
 	
-	function getSubMenu()
-	{	
-		$subMenu = array(
-			"#Events"=>"<i class='fa fa-calendar-minus-o'></i> Типи подій",
-		);			
-		return $subMenu;
-	}
-	
 	function tableTitle($part="DeviceType")
 	{	
 		$tableTitle = array(
@@ -125,11 +117,8 @@ class Settings extends App {
 //		$message = $query;
 
 		$this->tpl->assign("tableTitle", $this->tableTitle('DeviceType'));	
-//		$this->tpl->assign("pageno", $this->getPage());
-//		$this->tpl->assign("totalPages", $this->totalPages($get));		
 		$this->tpl->assign("list", $this->getDeviceType());			
 		$this->tpl->assign("tab", 'DeviceType');
-		$this->tpl->assign("tabTitle", '');
 		$main = $this->tpl->fetch('include/settings.tpl');
 		echo json_encode(array("message"=>$message,"main"=>$main));
 	}
@@ -164,11 +153,9 @@ class Settings extends App {
 	{		
 		$id = $this->validInputData($_REQUEST['id']);
 		$tab = $this->validInputData($_REQUEST['refreshTab'], 'v');
-		$get = 'get'.$tab;
 		if(!isset($_REQUEST['parameter']) || $_REQUEST['parameter'] != 1){			
 			$this->tpl->assign("confirm", 'confirm');
 			$this->tpl->assign("ID", $this->getDelete($tab, $id));
-//			$this->tpl->display('include/modals.tpl');
 			$main = $this->tpl->fetch('include/modals.tpl');
 			echo json_encode(array("main"=>$main));
 		} else {
@@ -181,14 +168,8 @@ class Settings extends App {
 				$message = "Дані вже використовуються. Дані не видалено";
 			
 			$this->tpl->assign("tableTitle", $this->tableTitle('DeviceType'));	
-//			$this->tpl->assign("tabTitle", parent::getTabTitle($tab));	
-//			$this->tpl->assign("tab", $tab);
-//			$this->tpl->assign("pageno", $this->getPage());
-//			$this->tpl->assign("totalPages", $this->totalPages($get));
 			$this->tpl->assign("list", $this->getDeviceType());			
 		$this->tpl->assign("tab", 'DeviceType');
-		$this->tpl->assign("tabTitle", '');
-//			$this->tpl->display('include/settings.tpl');
 			$main = $this->tpl->fetch('include/settings.tpl');
 			echo json_encode(array("message"=>$message,"main"=>$main));
 		}
@@ -226,11 +207,6 @@ class Settings extends App {
 	{		
 		$query = "SELECT * FROM `devicetype` ORDER BY `name`";	
 		
-		if($param == 'query_only'){
-			return $query;
-			exit();
-		}
-		
 		$devices = array();
 		foreach ($this->db->getArray($query) as $d){
 			if($param =='select')
@@ -241,16 +217,6 @@ class Settings extends App {
 			}
 		}
 		return $devices;
-		
-		$devices = array();
-		foreach ($this->db->getArray($query) as $d){
-			$devices[$d['id']]=$d;
-			unset($devices[$d['id']]['id']);
-		}
-		return $devices;
-		
-		
-		
 	}
 }
 

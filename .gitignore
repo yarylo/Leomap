@@ -1,0 +1,7 @@
+# Скомпільовані шаблони Smarty (створюються автоматично)
+templates_c/*
+!templates_c/.gitkeep
+
+# Схеми поверхів, завантажені користувачами
+uploads/floors/*
+!uploads/floors/.gitkeep

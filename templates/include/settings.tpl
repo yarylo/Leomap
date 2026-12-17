@@ -1,11 +1,6 @@
-<div class="col-md-3 row tabTitle">
-	{$tabTitle}
-</div>
+<div class="col-md-3 row tabTitle"></div>
 
 <div class="col-md-7 row">
-{if isset($filter)}
-	{include file="include/filters/$filter.tpl"}
-{/if}
 </div>
 
 <div class="col-md-2 row">

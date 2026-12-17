@@ -1,29 +1,3 @@
-function refreshTab(tab_ID, page){
-	var param ={};
-	if(page>0){
-		param['page']=page;
-	}			
-	param['controller']='App';
-	param['action']='refreshTab';
-	param['tab']=tab_ID;
-	$('.filter').each(function(){			
-		var name = $(this).attr('name');			
-		param[name]=$(this).val();
-	});
-	$.post("index.php",
-		param,	
-		function(data){
-			$('#scroll').html(data.main);
-		},'json'
-	);	
-	
-	setTimeout(function()
-	{
-		contextMenu();		
-	}, 700);
-
-}
-
 function currentFloor(){
 	return $('#floor_select').length ? $('#floor_select').val() : '';
 }
@@ -147,24 +121,6 @@ function edit(Controller, TAB, id, param, refresh){
 		showMessage();
 	});
 }
-function view(Controller, TAB, id){	
-	$.post("index.php",
-	{
-		controller: Controller,
-		action: 'view',
-		TAB: TAB,
-		id: id,
-		id_Employee:id
-	},
-		function(data){
-			$("#addEdit").html(data);
-		}
-	);
-	setTimeout(function()
-	{
-		$('#addEdit').modal();
-	}, 700);	
-}
 function del(Controller, refreshDiv, ID, param, refresh){
 	if(refresh != false)
 		refresh = true;
@@ -207,65 +163,6 @@ function del(Controller, refreshDiv, ID, param, refresh){
 	}
 }
 
-function search(Controller,action,name, id){
-	if(name.length>1){
-		$( "#Employee" ).autocomplete({
-			minLength: 0,
-			source: "index.php?controller=Employee&action=searchEmployee&name="+ $("#Employee").val(),
-			focus: function( event, ui ) {
-				$( "#Employee" ).val( ui.item.name);
-				return false;
-			},
-			select: function( event, ui ) {
-				$( "#Employee" ).val( ui.item.name );
-				$( "#id_Employee" ).val( ui.item.id );
-				return false;
-			}
-		})
-		.autocomplete( "instance" )._renderItem = function( ul, item ) {
-			return $( "<li>" )
-			.append( "<div>" + item.name + "</div>" )
-			.appendTo( ul );
-		};
-	}else {
-		$.post("index.php",
-		{
-			controller: Controller,
-			action: action,
-			name: name,
-			id: id
-		},
-		function(data){
-			$("#Employee").val(data.name);
-			$("#id_Employee").val(data.id);
-		},'json'
-		);
-	}	
-}
-
-function refreshSelect(select_ID, select_tab){
-	var param ={};
-	param['controller']='App';
-	param['action']='getSelect';
-	param['select_tab']=select_tab;		
-
-	if(select_tab=='Boss')
-		param['id'] = $("#id_Position").val();	
-
-	$.post("index.php",
-		param,	
-		function(data){
-			$('#'+select_ID+'').html(data);
-		}
-	);
-}
-
-
-function clearInput (element_id, tab){
-	$("."+element_id).val('')
-	refreshTab(tab);
-	contextMenu();
-}
 
 function showMessage(){
 	setTimeout(function(){$('#messageContainer').show('fade');}, 200);	
@@ -293,25 +190,25 @@ function validForm(action,required){
 
 function contextMenu(){	
 	document.oncontextmenu = function(){return false;};
-	$(document).mouseup(function(e){
+	$(document).off('.ctx').on('mouseup.ctx', function(e){
 		$('.menuContext').removeClass('contMenuActive');
 		$('#contMenu').hide(1);
 		$('.menuContext').removeClass('contM');
 		$(this).addClass('contM');
 	});
-	$(document).keyup(function(e){
+	$(document).on('keyup.ctx', function(e){
 		if(e.keyCode==27){
 			$('.menuContext').removeClass('contMenuActive');
 			$('#contMenu').hide(1);
 		}
 	});
-	$(document).scroll(function(e){		
+	$(document).on('scroll.ctx', function(e){		
 		$('.menuContext').removeClass('contMenuActive');
 		$('#contMenu').hide(1);
 	});
 	
 
-	$('.menuContext').mouseup(function(event){
+	$('.menuContext').off('mouseup.ctx').on('mouseup.ctx', function(event){
 		setTimeout(function(){$('#messageContainer').hide('fade');}, 100);
 	
 		if( event.button == 2 ) {			
@@ -325,8 +222,6 @@ function contextMenu(){
 				list+='<li onclick=lock("'+$(this).attr('id')+'")><i class="fa fa-lock"></i> Заблокувати</li>';
 			if($('.menuContext').data("unlock"))
 				list+='<li onclick=unlock("'+$(this).attr('id')+'")><i class="fa fa-unlock"></i>Розблокувати</li>';
-			if($('.menuContext').data("add"))
-				list+='<li onclick=edit("'+$(this).data("controller")+'","'+$(this).data("action")+'","","'+$(this).data("add")+'","false")><i class="fa fa-calendar-plus-o"></i> Запланувати подію</li>';
 			if($('.menuContext').data("edit"))
 				list+='<li onclick=edit("'+$(this).data("controller")+'","'+$(this).data("action")+'","'+$(this).data("edit")+'","","false")><i class="fa fa-edit"></i> Редагувати</li>';
 			if($('.menuContext').data("del"))
@@ -509,21 +404,6 @@ jQuery(document).ready(function() {
 	$( document ).tooltip();
 	contextMenu();	
 	
-	$(".logo").height($(".header").height());
-	
-	// windows hash
-	var hash = window.location.hash;	
-	
-	if (hash){	
-		$('#nav-'+hash.substring(1)).click();	
-		refreshTab(hash.substring(1));
-	}
-
-	$('.nav a').click(function (e) {		
-		refreshTab(this.hash.substring(1));
-		window.location.hash = this.hash;
-	});
-	// end windows hash
 	$(document).keyup(function(e){
 		if(e.keyCode==13){
 			$('#submit_button').click();			
@@ -532,45 +412,11 @@ jQuery(document).ready(function() {
 
 	$( ".unlock" ).draggable(devDragOptions());
 
-	$('.unlock').mousedown(function(e)
-    {
-		var zpos = $('.zoomable').position();
-		var zx = zpos.left;
-		var zy = zpos.top;
-	});
-	
-	
-	$( ".droppable" ).droppable({
-		accept: ".unlock",
-		drop: function( event, ui ) {			
-			if($(this).hasClass('droppable')){
-				if($(ui.draggable).hasClass('dropped')){
-					var devPos = $(ui.draggable).position();					
-				}else{			
-//					$(this).append($(ui.draggable));
-//					$($(ui.draggable)).css("top","auto").css("bottom","10px").css("left","0px" ).addClass('dropped');
-				}				
-			}
-			$('#scroll').removeClass('nochilddrag');
-		},
-		out: function( event, ui ) {
-			var posPar = $(this).parent().position();
-			var pos = $(this).position();
-			var x = posPar.left + pos.left;
-			var y = posPar.top + pos.top;
-//					alert('Parent:left='+posPar.left+'; top='+posPar.top+'  Item: left='+pos.left+'; top='+pos.top);
-//			$('#zoomable').append($(ui.draggable));
-//			$($(ui.draggable)).css("top",y+"px").css("left",x+"px" ).removeClass('dropped');
-		},
-	});
-	
 ////////////////////////////////////////////////////////////////////
 	$('#lock').click(function(){		
 		$('.unlock').addClass('lock').removeClass('unlock');
 		$('.lock').draggable();
 		$('.lock').draggable('disable');
-		$('#scroll').removeClass('nochilddrag');
-		$('#scroll').removeClass('nochilddrag');
 		$('.lock').mousedown(function(){
 			$('#scroll').removeClass('nochilddrag');
 		});		

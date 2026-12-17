@@ -12,11 +12,6 @@ class App {
 			$this->ConnectTPL();	
 	}
 	
-	public function DB()
-	{	
-		if ($this->db == null) return $this->ConnectDB();	
-		else return $this->db;
-	}
 	public function ConnectDB($s=false,$u=false,$p=false,$b=false)
 	{
 		$this->db = ADONewConnection('mysqli');
@@ -45,76 +40,9 @@ class App {
 	
 	function login()
 	{
-//		if(USER !='' && USER=='hyya5002') {
-		if(USER !='') {
-			$query = "SELECT id FROM users WHERE name like '".USER."'";			
-		}		
-		if ($this->db->getOne($query)>0){		
-			return true;
-		}else 
+		if(USER == '')
 			return false;
-	}
-
-	function Filters($tab)
-	{
-		$filters = array(
-			"Position"=>array(
-				"dep"=>array("getDepartment","select","Виберіть відділ")
-			),
-			"Employee"=>array(
-				"edu"=>array("getEducation","select","Виберіть  освіту"),
-				"pos"=>array("getPosition","select","Виберіть посаду"),
-				"mil"=>array("getMilitary","select","Військова зобов'язаність"),
-				"sex"=>array("getSex","select","Виберіть стать"),
-				"inv"=>array("getInvalid","select","Виберіть інвалідність"),
-				"dep"=>array("getDepartment","select","Виберіть відділ"),
-				"PersonalNumber"=>array("getUserStatus","select","Кандидати/Працівники? "),
-			),
-			"EventHistory"=>array(				
-				"dep"=>array("getDepartment","select","Виберіть відділ"),				
-			),
-		);
-		
-		if(isset($filters[$tab])){
-			return $filters[$tab];
-		}
-	}
-	
-	function getTableFilters($table)
-	{
-		$filters = array(
-			"Position"=>array("id_Department"=>"n"),			
-			"Employee"=>array(
-				"id_Position"=>"n",
-				"id_Department"=>array("p"=>"n"),
-				"id_Education"=>"n",
-				"id_Military"=>"n",
-				"Sex"=>"v",
-				"id_Invalid"=>"n",
-				"LastName"=>"v",
-				"FirstName"=>"v",
-				"Stage"=>"v",
-				"PersonalNumber"=>array("e"=>"pn"),
-			),						
-			"EventHistory"=>array(
-				"id_Employee"=>"n",
-				"DateEvent"=>"d",
-				"id_Department"=>array("p"=>"n"),
-				"name"=>array("p"=>"v"),						
-			),
-		);
-		if(isset($filters[$table])){
-			$list = array();
-			foreach ($filters[$table] as $key=>$value)
-				$list[] = $key;
-						
-			return array("filters"=>$filters[$table],"filter_list"=>$list);
-		}
-	}
-		
-	function getUrl()
-	{			
-		return $_SERVER['REQUEST_URI'];
+		return $this->db->getOne("SELECT id FROM users WHERE name like ?", array(USER)) > 0;
 	}
 
 	// Поверхи: 'select' => array(id => name), інакше array(id => рядок)
@@ -162,144 +90,6 @@ class App {
 		return (int)key($floors);
 	}
 
-	function getSelect()
-	{
-		if(isset($_REQUEST['select_tab']) && $_REQUEST['select_tab']!='')
-			$select = $this->validInputData($_REQUEST['select_tab'], 'v');
-		$get = 'get'.$select;
-		$res = $this->$get('select');
-		$list = '<option value="" class="form-control inputData option">Всі</option>';
-
-		foreach ($res as $k=>$e)
-			if($k!="")
-				$list .= '<option value="'.$k.'" class="form-control inputData option" >'.$e.'</option>';
-			
-		echo $list;
-	}
-	
-	function getFilter($table)
-	{	
-		$filter = "";
-		$require = $_REQUEST;
-		$action = $_REQUEST['action'];
-		if($action != 'add'){
-			$unset = array("tab","controller","action","undefined");
-			foreach($unset as $u)
-				unset($require[$u]);
-			
-			$t = strtolower(substr($table,0,1));
-			
-			if(count($require)>0){
-				$tableFilter = $this->getTableFilters($table);
-				foreach($require as $key=>$value){
-					if($value!='' && in_array($key, $tableFilter['filter_list'])){						
-						if(is_array($tableFilter['filters'][$key])){
-							foreach($tableFilter['filters'][$key] as $k=>$v){
-								if($v == 'n'){
-									$value = $this->validInputData($value);
-									$filter .=  " AND ".$k.".".$key."='".$value."' ";
-								}elseif($v == 'v'){
-									$value = $this->validInputData($value, 'v');
-									$filter .=  " AND ".$k.".".$key." LIKE '%".$value."%' ";
-								}elseif($v == 'd'){
-									if(isset($require[$key]) && $require[$key] != '')
-										$value = $this->validInputData($require[$key], 'df');
-									else{		
-										$value = date('Y-m-d', time());
-										$require[$key]=$value;
-									}										
-									
-									if(isset($require[$key.'_end']) && $require[$key.'_end'] != '')
-										$value_end = $this->validInputData($require[$key.'_end'], 'df');
-									else{		
-										$value_end = date('Y-m-d', time());
-										$require[$key.'_end']=$value_end;
-									}
-									$filter .=  " AND DATE_FORMAT(".$k.".".$key.", '%Y-%m-%d') BETWEEN '".$value."' AND  '".$value_end."'";									
-								}elseif($v == 'pn'){
-									$value = $this->validInputData($value);
-									$filter .=  " AND ".$k.".".$key." * '".$value."' > '".$value."' ";
-								}
-							}
-						}else{
-							if($tableFilter['filters'][$key] == 'n'){
-								$value = $this->validInputData($value);
-								$filter .=  " AND ".$t.".".$key."='".$value."' ";
-							}elseif($tableFilter['filters'][$key] == 'v'){
-								$value = $this->validInputData($value, 'v');
-								$filter .=  " AND ".$t.".".$key." LIKE '%".$value."%' ";
-							}elseif($tableFilter['filters'][$key] == 'd'){
-								if(isset($require[$key]) && $require[$key] != '')
-									$value = $this->validInputData($require[$key], 'df');
-								else{		
-									$value = date('Y-m-d', time());
-									$require[$key]=$value;
-								}
-								
-								if(isset($require[$key.'_end']) && $require[$key.'_end'] != '')
-									$value_end = $this->validInputData($require[$key.'_end'], 'df');
-								else{
-									$value_end = date('Y-m-d', time());
-									$require[$key.'_end']=$value_end;
-								}
-								
-								$filter .=  " AND DATE_FORMAT(".$t.".".$key.", '%Y-%m-%d') BETWEEN '".$value."' AND  '".$value_end."'";	
-							}elseif($v == 'pn'){
-								$value = $this->validInputData($value);
-								$filter .=  " AND ".$t.".".$key." * '".$value."' > '%".$value."%' ";
-							}
-						}
-					}
-				}	
-				
-				$this->tpl->assign("response", $require);
-/*				
-				if($filter!='')
-					return ' WHERE'.substr($filter,4);
-*/
-			}
-			$dep ='';
-
-			if(Department >0){				
-				$dep = " AND id_Department = '".Department."'";
-			}
-			if($filter!='' || $dep !='')
-				return ' WHERE '.substr($dep.$filter,4);
-		}		
-	}
-
-	function getFilterTMP($tab = false)
-	{	
-		$filters=$this->Filters($tab);
-		if(count($filters)>0){
-			foreach($filters as $key=>$filter){		
-				if(is_array($filter))
-					$this->tpl->assign($key, array(""=>$filter[2])+$this->$filter[0]($filter[1]));	
-			}
-			$this->tpl->assign("filter", $tab);
-		}
-	}
-	
-	function refreshTab($t=false)
-	{
-		if(isset($_REQUEST['tab']) && $_REQUEST['tab'] != '') {
-			$tab = $this->validInputData($_REQUEST['tab'],'v');
-			$get = 'get'.$tab;
-
-			$this->getFilterTMP($tab);
-			$this->tpl->assign("pageno", $this->getPage());
-			$this->tpl->assign("totalPages", $this->totalPages($get));
-			$this->tpl->assign("list", $this->$get());
-			$this->tpl->assign("tableTitle", $this->tableTitle($tab));			
-			$this->tpl->assign("tabTitle", $this->getTabTitle($tab));			
-			$this->tpl->assign("tab", $tab);			
-//			$this->tpl->display('include/'.$this->getTemplate($tab).'.tpl');			
-			$main = $this->tpl->fetch('include/'.$this->getTemplate($tab).'.tpl');
-			echo json_encode(array("main"=>$main));
-		}
-		
-	}
-	
 	function validInputData($data=false, $type=false) // n number/v varchar /d date /fd formatted date
 	{
 		if($type =='v')

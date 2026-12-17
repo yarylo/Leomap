@@ -1,21 +1,5 @@
 <?php
 class Device extends App {
-	function getSubMenu()
-	{	
-		$subMenu = array(
-			"#Events"=>"<i class='fa fa-calendar-minus-o'></i> Типи подій",
-			);			
-		return $subMenu;
-	}
-	
-	function tableTitle($part="DeviceType")
-	{	
-		$tableTitle = array(
-			"DeviceType"=>array("№"=>"55px",	"Назва"=>"360px", "Кількість портів"=>"160px", "Опис"=>"")
-		);
-		return $tableTitle[$part];
-	}
-	
 	function add()
 	{
 		$id = $this->validInputData($_REQUEST['id']);
@@ -116,7 +100,6 @@ class Device extends App {
 
 		}
 		
-		$this->tpl->assign("tableTitle", $this->tableTitle('Device'));	
 		$this->tpl->assign("list", $this->getDevice(false, $curFloor));
 		$this->tpl->assign("floorMap", $this->getFloorRow($curFloor));
 		$this->tpl->assign("tab", 'Device');
@@ -126,8 +109,6 @@ class Device extends App {
 	
 	function edit()
 	{			
-		require 'classes/Settings.php';
-		$devicetype = new Settings();
 		$response = '';
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!=''){
 			$id = $this->validInputData($_REQUEST['id']);
@@ -149,7 +130,7 @@ class Device extends App {
 		$this->tpl->assign("form", 'addDevice');
 		$this->tpl->assign("controller", 'Device');		
 		$this->tpl->assign("parent_id", array(""=>"Виберіть пристрій")+$this->getDevice('select'));		
-		$this->tpl->assign("devicetype", $devicetype->getDeviceType('select'));		
+		$this->tpl->assign("devicetype", $this->getTypeOptions());		
 		$this->tpl->assign("floor", $this->getFloors('select'));
 		$this->tpl->assign("divID", 'device');		
 		$this->tpl->assign("response", $response);		
@@ -160,11 +141,9 @@ class Device extends App {
 	{		
 		$id = $this->validInputData($_REQUEST['id']);
 		$tab = $this->validInputData($_REQUEST['refreshTab'], 'v');
-		$get = 'get'.$tab;
 		if(!isset($_REQUEST['parameter']) || $_REQUEST['parameter'] != 1){			
 			$this->tpl->assign("confirm", 'confirm');
 			$this->tpl->assign("ID", $this->getDelete($tab, $id));
-//			$this->tpl->display('include/modals.tpl');
 			$main = $this->tpl->fetch('include/modals.tpl');
 			echo json_encode(array("main"=>$main));
 		} else {
@@ -259,11 +238,6 @@ class Device extends App {
 		
 		$query = "SELECT `d`.*, `dt`.`size_w`, `dt`.`size_h`, `dt`.`icon`, `dt`.`color`, `dt`.`cabinet`, `d2`.`name` as pname  FROM `device` d LEFT JOIN `devicetype` dt ON `dt`.`id` = `d`.`device_type_id` LEFT JOIN `device` d2 ON `d2`.`id` = `d`.`parent_id` ".$where."  ORDER BY `d`.`parent_id`";
 		
-		if($param == 'query_only'){
-			return $query;
-			exit();
-		}
-		
 		$devices = array();
 		foreach ($this->db->getArray($query) as $d){
 			if($param =='select')
@@ -321,18 +295,6 @@ class Device extends App {
 		return array_values($found);
 	}
 
-/*	
-	function setDeviceSize()
-	{
-		if(isset($_REQUEST['id']) && $_REQUEST['id']!=''){			
-			$id = $this->validInputData($_REQUEST['id']);
-			$width = $this->validInputData($_REQUEST['width']);
-			$height = $this->validInputData($_REQUEST['height']);
-			$query = "UPDATE `device` SET `width` = '".$width."', `height` = '".$height."' WHERE id = '".$id."'";		
-			$this->db->execute($query);
-		}
-	}
-*/	
 }
 
 ?>

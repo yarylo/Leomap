@@ -3,12 +3,6 @@ body{
 	margin:0px;
 }
 .unlock, .lock{position:absolute;}
-.lck, .unlck{
-	border:1px solid #000;
-	font-size: 8px;
-	font-weight: bold;
-	width:25px;
-}
 .scroll{
 	width:100%;
 	height: 100%;
@@ -30,9 +24,7 @@ body{
 	font-family: 'FontAwesome', 'sans-serif';
 }
 .zoomable{
-	overflow: hide; 
 	position: relative; 
-	background:url('img/ff.jpg');
 	background-size: cover;
 	height:2892px;
 	width:3277px;
@@ -51,17 +43,6 @@ body{
 	text-align: center;
 	color: #FFF;
 	line-height: 1.1em;
-}
-.sub-title{
-	padding:10px;
-	font-size:1.3em;
-	font-weight: bold;
-	text-align: center;
-	color: #FFF;
-	line-height: 1.1em;
-}
-.btn-warning{
-	color: #fff;
 }
 .modal-dialog,
 .modal-content{
@@ -88,14 +69,8 @@ body{
 	border-bottom-left-radius: .3rem; 
 	border-bottom-right-radius: .3rem; 
 }
-.modal-vlg {
-	max-width: 1280px;
-}
 .modal-backdrop.show {
 	z-index:3;
-}
-#addEdit{
-	z-index:4;
 }
 #addEdit{
 	z-index:4;
@@ -144,7 +119,6 @@ body{
 	overflow: hidden;
 }
 
-
 .table-row {
   display: table-row;
   background: #f6f6f6;
@@ -173,29 +147,17 @@ body{
   color: #ffffff;
   background: #ea6153;
 }
-.table-row.green {
-  background: #27ae60;
-}
 .table-row.blue {
   background: #2980b9;
 }
 .modal .table-row.blue {
   background: #2980b9;
 }
-@media screen and (max-width: 420px) {
-  .rtable-row {
-    padding: 8px 0;
-    display: block;
-  }
-}
 
 .cell {
   padding: 5px 5px;
   display: table-cell;
   border-left: 1px solid #fff;
-}
-.ui-resizable-se{
-	z-index:6 !important;
 }
 #contMenu ul{
 	background:#b9d2de;

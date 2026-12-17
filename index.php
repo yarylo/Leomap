@@ -1,71 +1,46 @@
 <?php
 require 'include/init.php';
 require 'classes/App.php';
-$app = new App();
 
-if($app->login()){	
-//	$user = explode("\\", $_SERVER['REMOTE_USER']);
-//	$user  = $app->validInputData($user[1],'v');
+// Шаблони завжди перевіряються на зміни, а стилі/скрипти оновлюються в браузері після кожної зміни файлу
+if(method_exists($tpl, 'setCompileCheck')) $tpl->setCompileCheck(1); else $tpl->compile_check = true;
+$tpl->assign('assetVer', max((int)@filemtime('style.css'), (int)@filemtime('assets/leomap.js')));
 
-	if (isset($_REQUEST['controller'])){
+// Ім'я контролера та дії потрапляють у require/виклик методу, тому приймаємо їх лише зі списків
+$controllers = array('Device', 'Settings', 'Floor');
+$actions     = array('add', 'edit', 'delete', 'setDevicePosition');
 
-	
-		$action = $_REQUEST['action'];		
-		$controller = $_REQUEST['controller'];
-		$request = $_REQUEST;
-	
-		unset($request[$controller],$request[$action]);
-			
-//		if($controller != 'App' && ( $app->checkAccess() || !$app->checkAccess() && !in_array($action, array('add','edit','delete')))) 
-		if($controller != 'App') 
-			require 'classes/'.$controller.'.php';
-		
-		$app = new $controller();
-		$app->$action($request);
+$controller = isset($_REQUEST['controller']) ? $_REQUEST['controller'] : 'Device';
+if(!in_array($controller, $controllers, true)){
+	http_response_code(400);
+	exit;
+}
+require 'classes/'.$controller.'.php';
+$app = new $controller();
 
-		//$response = $this->tpl->fetch('include/response.tpl');
-	}else{
-		require 'classes/Device.php';
-		$device = new Device();
-		$set = 'Device';
-		$filters=$app->Filters($set);
-		if(count($filters ?? [])>0){
-			foreach($filters as $key=>$filter){
-				$tpl->assign($key, array(""=>$filter[2])+$app->$filter[0]($filter[1]));				
-			}
-			$tpl->assign("filter", $set);
-		}		
-		
-		$title = "Device Map";
-
-		$subMenuTitle = "Підменю";
-		$tpl->assign("title", $title);
-//		$tpl->assign("menu", $app->getMenu());
-//		$tpl->assign("subMenuTitle", $subMenuTitle);
-//		$tpl->assign("menu", $app->getMenu());
-//		$tpl->assign("subMenu", $app->getSubMenu());		
-//		$tpl->assign("tableTitle", $app->tableTitle('EventHistory'));
-//		$tpl->assign("tabTitle", $app->getTabTitle('EventHistory'));
-//		$tpl->assign("pageno", $app->getPage());
-//		$tpl->assign("totalPages", $app->totalPages('getEventHistory'));
-//		$tpl->assign("filter", 'EventHistory');
-		$tpl->assign("tab", 'Device');
-		//$tpl->assign("cmenu", $app->getCMenu('EventHistory'));
-		$tpl->assign("curUrl", $app->getUrl());
-		$floors = $app->getFloors('select');
-		$curFloor = $app->getCurrentFloor();
-		$tpl->assign("floors", $floors);
-		$tpl->assign("typeOptions", array(""=>"Усі типи")+$device->getTypeOptions());
-		$tpl->assign("curFloor", $curFloor);
-		$tpl->assign("floorMap", $app->getFloorRow($curFloor));
-		$tpl->assign("list", $device->getDevice(false, $curFloor));
-		$tpl->assign("user", $user);
-		$tpl->assign("tpl_name", "map");
-		$tpl->display('index.tpl');
-	}	
-}else {
+if(!$app->login()){
 	$tpl->display('login.tpl');
+	exit;
 }
 
+// AJAX-виклик дії контролера
+if(isset($_REQUEST['controller'])){
+	$action = isset($_REQUEST['action']) ? $_REQUEST['action'] : '';
+	if(!in_array($action, $actions, true) || !method_exists($app, $action)){
+		http_response_code(400);
+		exit;
+	}
+	$app->$action();
+	exit;
+}
 
-?>
+// Головна сторінка: карта вибраного поверху
+$curFloor = $app->getCurrentFloor();
+$tpl->assign("tab", 'Device');
+$tpl->assign("floors", $app->getFloors('select'));
+$tpl->assign("curFloor", $curFloor);
+$tpl->assign("typeOptions", array(""=>"Усі типи")+$app->getTypeOptions());
+$tpl->assign("floorMap", $app->getFloorRow($curFloor));
+$tpl->assign("list", $app->getDevice(false, $curFloor));
+$tpl->assign("tpl_name", "map");
+$tpl->display('index.tpl');

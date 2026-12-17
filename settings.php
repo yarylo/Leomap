@@ -1,6 +1,7 @@
 <?php
 require 'include/init.php';
 require 'classes/App.php';
+require 'classes/ScopedApp.php';
 require 'classes/Settings.php';
 
 // Шаблони завжди перевіряються на зміни, а стилі/скрипти оновлюються в браузері після кожної зміни файлу
@@ -9,11 +10,13 @@ $tpl->assign('assetVer', max((int)@filemtime('style.css'), (int)@filemtime('asse
 
 $settings = new Settings();
 
-if(!$settings->login()){
+// Типи пристроїв спільні для всіх заводів - сторінка лише для супер-адміна
+if(!$settings->login() || !$settings->isSuper()){
 	$tpl->display('login.tpl');
 	exit;
 }
 
+$settings->assignAccess($tpl);
 $tpl->assign("tableTitle", $settings->tableTitle('DeviceType'));
 $tpl->assign("tab", 'DeviceType');
 $tpl->assign("list", $settings->getDeviceType());

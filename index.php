@@ -1,13 +1,14 @@
 <?php
 require 'include/init.php';
 require 'classes/App.php';
+require 'classes/ScopedApp.php';
 
 // Шаблони завжди перевіряються на зміни, а стилі/скрипти оновлюються в браузері після кожної зміни файлу
 if(method_exists($tpl, 'setCompileCheck')) $tpl->setCompileCheck(1); else $tpl->compile_check = true;
 $tpl->assign('assetVer', max((int)@filemtime('style.css'), (int)@filemtime('assets/leomap.js')));
 
 // Ім'я контролера та дії потрапляють у require/виклик методу, тому приймаємо їх лише зі списків
-$controllers = array('Device', 'Settings', 'Floor');
+$controllers = array('Device', 'Settings', 'Floor', 'Admin', 'Factory');
 $actions     = array('add', 'edit', 'delete', 'setDevicePosition');
 
 $controller = isset($_REQUEST['controller']) ? $_REQUEST['controller'] : 'Device';
@@ -30,11 +31,17 @@ if(isset($_REQUEST['controller'])){
 		http_response_code(400);
 		exit;
 	}
+	// Роль користувача дозволяє цю дію? (права на конкретний завод перевіряються всередині контролера)
+	if(!$app->canDo($action)){
+		http_response_code(403);
+		exit;
+	}
 	$app->$action();
 	exit;
 }
 
-// Головна сторінка: карта вибраного поверху
+// Головна сторінка: карта вибраного поверху вибраного заводу
+$app->assignAccess($tpl);
 $curFloor = $app->getCurrentFloor();
 $tpl->assign("tab", 'Device');
 $tpl->assign("floors", $app->getFloors('select'));

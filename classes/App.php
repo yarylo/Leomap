@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__.'/Ldap.php';
+
 class App {
 	protected $db = null;
 	public $debug = false;		// Debug mode	
@@ -45,14 +47,60 @@ class App {
 		return $this->getUser() !== null;
 	}
 
-	// Поточний користувач (id, name, role, plant_id) або null, якщо його немає в таблиці users
+	// Поточний користувач: особистий запис (users.is_group = 0) плюс записи груп AD, до яких він входить.
+	// Береться найвища роль; заводи об'єднуються. Поля: id (0 - якщо особистого запису немає), name, role,
+	// plant_id (основний завод), row_ids (усі записи, що дають права), edit_plants (заводи, де він адмін),
+	// view_plants (усі заводи з будь-якого запису).
+	// null - якщо немає ні особистого запису, ні запису групи.
 	function getUser()
 	{
 		if($this->user === false){
-			$row = (USER == '') ? false : $this->db->getRow("SELECT `id`, `name`, `role`, `plant_id` FROM `users` WHERE `name` like ?", array(USER));
-			$this->user = !empty($row) ? $row : null;
+			$this->user = null;
+			if(USER != ''){
+				$rows = array();
+				$personal = $this->db->getRow("SELECT `id`, `name`, `role`, `plant_id` FROM `users` WHERE `name` = ? AND `is_group` = 0", array(USER));
+				if(!empty($personal))
+					$rows[] = $personal;
+				$groups = Ldap::groupsOf(USER);
+				if($groups){
+					$in = implode(',', array_fill(0, count($groups), '?'));
+					foreach((array)$this->db->getArray("SELECT `id`, `name`, `role`, `plant_id` FROM `users` WHERE `is_group` = 1 AND `name` IN ($in) ORDER BY `id`", $groups) as $g)
+						$rows[] = $g;
+				}
+				if($rows)
+					$this->user = $this->mergeUserRows($rows, !empty($personal) ? $personal : null);
+			}
 		}
 		return $this->user;
+	}
+
+	protected function mergeUserRows($rows, $personal)
+	{
+		$rank = array('user'=>1, 'admin'=>2, 'superadmin'=>3);
+		$top = $rows[0];
+		$ids = array(); $edit = array(); $view = array();
+		foreach($rows as $r){
+			if(($rank[$r['role']] ?? 0) > ($rank[$top['role']] ?? 0))
+				$top = $r;
+			$ids[] = (int)$r['id'];
+			if($r['plant_id'] !== null && (int)$r['plant_id'] > 0){
+				$view[] = (int)$r['plant_id'];
+				if($r['role'] === 'admin')
+					$edit[] = (int)$r['plant_id'];
+			}
+		}
+		$in = implode(',', array_fill(0, count($ids), '?'));
+		foreach((array)$this->db->getArray("SELECT `plant_id` FROM `user_plants` WHERE `user_id` IN ($in)", $ids) as $r)
+			$view[] = (int)$r['plant_id'];
+		return array(
+			'id' => $personal ? (int)$personal['id'] : 0,
+			'name' => USER,
+			'role' => $top['role'],
+			'plant_id' => $top['plant_id'],
+			'row_ids' => $ids,
+			'edit_plants' => array_values(array_unique($edit)),
+			'view_plants' => array_values(array_unique(array_merge($view, $edit))),
+		);
 	}
 
 	// Ролі: superadmin - усі заводи й адміністрування; admin - свій завод; user - лише перегляд
@@ -78,10 +126,11 @@ class App {
 			if($u){
 				if($this->isSuper())
 					$rows = $this->db->getArray("SELECT `id`, `name` FROM `plants` ORDER BY `name`");
-				elseif($u['role'] === 'admin')
-					$rows = $this->db->getArray("SELECT `id`, `name` FROM `plants` WHERE `id` = ?", array((int)$u['plant_id']));
-				else
-					$rows = $this->db->getArray("SELECT `id`, `name` FROM `plants` WHERE `id` = ? OR `id` IN (SELECT `plant_id` FROM `user_plants` WHERE `user_id` = ?) ORDER BY `name`", array((int)$u['plant_id'], (int)$u['id']));
+				elseif($u['view_plants']){
+					$in = implode(',', array_fill(0, count($u['view_plants']), '?'));
+					$rows = $this->db->getArray("SELECT `id`, `name` FROM `plants` WHERE `id` IN ($in) ORDER BY `name`", $u['view_plants']);
+				}else
+					$rows = array();
 				foreach ((array)$rows as $r)
 					$this->plants[$r['id']] = $r['name'];
 			}
@@ -101,7 +150,7 @@ class App {
 		$u = $this->getUser();
 		if(!$u || !$this->canSeePlant($plantId))
 			return false;
-		return $this->isSuper() || ($u['role'] === 'admin' && (int)$u['plant_id'] === (int)$plantId);
+		return $this->isSuper() || in_array((int)$plantId, $u['edit_plants'], true);
 	}
 
 	// Відповідь 403 для AJAX-дій без достатніх прав

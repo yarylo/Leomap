@@ -10,13 +10,16 @@ class Admin extends App {
 	// Користувачі, якими може керувати поточний користувач: супер-адмін - усіма, адмін заводу - користувачами свого заводу (крім супер-адмінів)
 	function getUsers()
 	{
-		$sql = "SELECT u.`id`, u.`name`, u.`role`, u.`plant_id`, p.`name` AS plant_name,
+		$sql = "SELECT u.`id`, u.`name`, u.`is_group`, u.`role`, u.`plant_id`, p.`name` AS plant_name,
 				(SELECT GROUP_CONCAT(p2.`name` ORDER BY p2.`name` SEPARATOR ', ') FROM `user_plants` up JOIN `plants` p2 ON p2.`id` = up.`plant_id` WHERE up.`user_id` = u.`id`) AS extra_plants
 			FROM `users` u LEFT JOIN `plants` p ON p.`id` = u.`plant_id`";
 		if($this->isSuper())
-			return (array)$this->db->getArray($sql." ORDER BY u.`name`");
+			return (array)$this->db->getArray($sql." ORDER BY u.`is_group`, u.`name`");
 		$me = $this->getUser();
-		return (array)$this->db->getArray($sql." WHERE u.`plant_id` = ? AND u.`role` <> 'superadmin' ORDER BY u.`name`", array((int)$me['plant_id']));
+		if(!$me['edit_plants'])
+			return array();
+		$in = implode(',', array_fill(0, count($me['edit_plants']), '?'));
+		return (array)$this->db->getArray($sql." WHERE u.`plant_id` IN ($in) AND u.`role` <> 'superadmin' ORDER BY u.`is_group`, u.`name`", $me['edit_plants']);
 	}
 
 	function getPlantsAdmin()
@@ -34,7 +37,7 @@ class Admin extends App {
 		if($this->isSuper())
 			return true;
 		$me = $this->getUser();
-		return $u['role'] !== 'superadmin' && (int)$u['plant_id'] === (int)$me['plant_id'];
+		return $u['role'] !== 'superadmin' && in_array((int)$u['plant_id'], $me['edit_plants'], true);
 	}
 
 	function assignAdmin($tpl)
@@ -44,7 +47,9 @@ class Admin extends App {
 		$tpl->assign("roleNames", $this->getRoleNames());
 		$tpl->assign("isSuper", $this->isSuper());
 		$me = $this->getUser();
-		$tpl->assign("meId", (int)$me['id']);
+		$tpl->assign("meIds", $me['row_ids']);
+		$tpl->assign("ldapOn", Ldap::enabled());
+		$tpl->assign("myGroups", Ldap::enabled() ? Ldap::groupsOf(USER) : array());
 	}
 
 	// Відповідь AJAX-дії: повідомлення та оновлена сторінка адміністрування

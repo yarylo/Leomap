@@ -7,7 +7,7 @@ if(method_exists($tpl, 'setCompileCheck')) $tpl->setCompileCheck(1); else $tpl->
 $tpl->assign('assetVer', max((int)@filemtime('style.css'), (int)@filemtime('assets/leomap.js')));
 
 // Ім'я контролера та дії потрапляють у require/виклик методу, тому приймаємо їх лише зі списків
-$controllers = array('Device', 'Settings', 'Floor');
+$controllers = array('Device', 'Settings', 'Floor', 'Users');
 $actions     = array('add', 'edit', 'delete', 'setDevicePosition');
 
 $controller = isset($_REQUEST['controller']) ? $_REQUEST['controller'] : 'Device';

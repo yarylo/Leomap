@@ -11,6 +11,7 @@ class Settings extends App {
 	
 	function add()
 	{
+		$this->requireSuper();
 		$id = $this->validInputData($_REQUEST['id']);
 		$fields = 'name';
 		$nameValue = $this->validInputData($_REQUEST['name'],'v');
@@ -125,6 +126,7 @@ class Settings extends App {
 	
 	function edit()
 	{			
+		$this->requireSuper();
 		$response = '';
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!=''){
 			$id = $this->validInputData($_REQUEST['id']);
@@ -151,6 +153,7 @@ class Settings extends App {
 		
 	function delete()
 	{		
+		$this->requireSuper();
 		$id = $this->validInputData($_REQUEST['id']);
 		$tab = $this->validInputData($_REQUEST['refreshTab'], 'v');
 		if(!isset($_REQUEST['parameter']) || $_REQUEST['parameter'] != 1){			

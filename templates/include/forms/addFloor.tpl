@@ -15,5 +15,6 @@
 		<img src="{$response.image}" alt="" style="max-width:100%;max-height:260px;border:1px solid #ccc;">
 	</div>
 	{/if}
+	<input type="hidden" id="floor_plant" value="{if isset($response.plant_id)}{$response.plant_id}{/if}">
 	<input type="hidden" id="floor_id" value="{if isset($response.id)}{$response.id}{/if}">
 </div>

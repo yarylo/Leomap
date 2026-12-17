@@ -1,0 +1,59 @@
+<div class="admin-wrap">
+	<div class="admin-block">
+		<div class="admin-title">
+			<span><i class="fa fa-users"></i> Користувачі</span>
+			<button class="btn btn-success btn-sm" type="button" onclick="edit('User','User','')"><i class="fa fa-plus"></i> Додати користувача</button>
+		</div>
+		<div class="table">
+			<div class="table-row header blue">
+				<div class="cell" style="width:55px">№</div>
+				<div class="cell" style="width:260px">Логін</div>
+				<div class="cell" style="width:160px">Роль</div>
+				<div class="cell" style="width:200px">Завод</div>
+				<div class="cell">Додаткові заводи (перегляд)</div>
+			</div>
+			{$i = 1}
+			{foreach from=$users item=u}
+			<div class="table-row menuContext" data-edit="{$u.id}" {if $u.id != $meId}data-del="{$u.id}"{/if} data-controller="User" data-action="User">
+				<div class="cell">{$i}</div>
+				<div class="cell">{$u.name|escape}{if $u.id == $meId} <span class="badge badge-info">це ви</span>{/if}</div>
+				<div class="cell">{$roleNames[$u.role]|default:$u.role|escape}</div>
+				<div class="cell">{$u.plant_name|escape}</div>
+				<div class="cell">{if $u.role eq 'user'}{$u.extra_plants|escape}{else}&mdash;{/if}</div>
+			</div>
+			{$i = $i+1}
+			{/foreach}
+		</div>
+		<div class="admin-hint">Права кнопка миші по рядку: редагувати / видалити.</div>
+	</div>
+
+	{if $isSuper}
+	<div class="admin-block">
+		<div class="admin-title">
+			<span><i class="fa fa-industry"></i> Заводи</span>
+			<button class="btn btn-success btn-sm" type="button" onclick="edit('Plant','Plant','')"><i class="fa fa-plus"></i> Додати завод</button>
+		</div>
+		<div class="table">
+			<div class="table-row header blue">
+				<div class="cell" style="width:55px">№</div>
+				<div class="cell" style="width:260px">Назва</div>
+				<div class="cell" style="width:120px">Поверхів</div>
+				<div class="cell" style="width:120px">Пристроїв</div>
+				<div class="cell">Користувачів</div>
+			</div>
+			{$i = 1}
+			{foreach from=$plantsAdmin item=p}
+			<div class="table-row menuContext" data-edit="{$p.id}" data-del="{$p.id}" data-controller="Plant" data-action="Plant">
+				<div class="cell">{$i}</div>
+				<div class="cell">{$p.name|escape}</div>
+				<div class="cell">{$p.floors}</div>
+				<div class="cell">{$p.devices}</div>
+				<div class="cell">{$p.users}</div>
+			</div>
+			{$i = $i+1}
+			{/foreach}
+		</div>
+		<div class="admin-hint">Поверхи й пристрої заводу додаються на карті: виберіть завод у меню та додайте поверх.</div>
+	</div>
+	{/if}
+</div>

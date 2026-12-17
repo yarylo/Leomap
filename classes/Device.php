@@ -80,6 +80,19 @@ class Device extends App {
 				
 				$result = $this->db->execute($query);	
 				$message = "Дані додано";
+
+				// Якщо пристрій підключається до шафи - розміщуємо його в межах шафи на карті
+				$newId = (int)$this->db->Insert_ID();
+				$parentForPlace = isset($parent_idValue) ? (int)$parent_idValue : 0;
+				$typeForPlace = isset($device_type_idValue) ? (int)$device_type_idValue : 0;
+				if($newId > 0 && $parentForPlace > 0){
+					$place = $this->getCabinetPlacement($parentForPlace, $typeForPlace, $newId);
+					if($place){
+						$this->db->execute("UPDATE `device` SET `left` = ?, `top` = ?, `floor` = ? WHERE `id` = ?", array($place['left'], $place['top'], $place['floor'], $newId));
+						if($curFloor > 0 && $place['floor'] != $curFloor)
+							$message = "Дані додано (пристрій розміщено в шафі на поверсі, де вона стоїть)";
+					}
+				}
 			} else {
 				$message = "Дані вже існують";
 			}
@@ -194,6 +207,35 @@ class Device extends App {
 	function checkDel($id)
 	{	
 		return true;
+	}
+
+	// Якщо $parentId - шафа, повертає позицію (left, top) всередині неї для нового пристрою типу $typeId
+	// та поверх шафи; інакше false. Пристрої шафи розкладаються сіткою зліва направо, зверху вниз.
+	function getCabinetPlacement($parentId, $typeId, $excludeId = 0)
+	{
+		$cab = $this->db->getRow("SELECT d.`left`, d.`top`, d.`floor`, dt.`size_w`, dt.`size_h`, dt.`cabinet` FROM `device` d LEFT JOIN `devicetype` dt ON dt.`id` = d.`device_type_id` WHERE d.`id` = ?", array((int)$parentId));
+		if(!$cab || $cab['cabinet'] != 1)
+			return false;
+
+		$child = $this->db->getRow("SELECT `size_w`, `size_h` FROM `devicetype` WHERE `id` = ?", array((int)$typeId));
+		$cw = ($child && $child['size_w'] > 0) ? (float)$child['size_w'] : 50;
+		$ch = ($child && $child['size_h'] > 0) ? (float)$child['size_h'] : 50;
+		$W  = (float)$cab['size_w'];
+		$H  = (float)$cab['size_h'];
+		$pad = 4; $gap = 4;
+
+		// скільки пристроїв уже підключено до цієї шафи на тому ж поверсі (сам новий не рахується)
+		$count = (int)$this->db->getOne("SELECT COUNT(`id`) FROM `device` WHERE `parent_id` = ? AND `floor` = ? AND `id` <> ?", array((int)$parentId, $cab['floor'], (int)$excludeId));
+
+		$cols = max(1, (int)floor(($W - 2*$pad + $gap) / ($cw + $gap)));
+		$rows = max(1, (int)floor(($H - 2*$pad + $gap) / ($ch + $gap)));
+		$slot = $count % ($cols * $rows);   // якщо місця немає - починаємо знову з першого слоту
+		$col = $slot % $cols;
+		$row = (int)floor($slot / $cols);
+
+		$left = (float)$cab['left'] + $pad + $col * ($cw + $gap);
+		$top  = (float)$cab['top']  + $pad + $row * ($ch + $gap);
+		return array('left'=>round($left), 'top'=>round($top), 'floor'=>(int)$cab['floor']);
 	}
 
 	// Типи пристроїв для фільтра на карті: id => назва

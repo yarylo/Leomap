@@ -39,7 +39,7 @@ $tpl->assign("curPlant", $plant);
 $tpl->assign("canEdit", $app->canEditPlant($plant));
 $tpl->assign("floors", $app->getFloors($plant, 'select'));
 $tpl->assign("curFloor", $curFloor);
-$tpl->assign("typeOptions", array(""=>"Усі типи")+$app->getTypeOptions());
+$tpl->assign("typeOptions", array(""=>"Усі типи")+$app->getTypeOptions($plant));
 $tpl->assign("floorMap", $app->getFloorRow($curFloor));
 $tpl->assign("list", $curFloor ? $app->getDevice(false, $curFloor) : array());
 $tpl->assign("tpl_name", "map");

@@ -4,7 +4,7 @@
 </div>
 
 <div class="col-md-2 row">
-	<button class="btn btn-success btn-sm margin-5 add" type="button" onclick="edit('Settings','{$tab}','')"><i class="fa fa-plus"></i> Додати тип пристрою</button>
+	<button class="btn btn-success btn-sm margin-5 add" type="button" onclick="edit('Settings','{$tab}','','{$curPlant}')"><i class="fa fa-plus"></i> Додати тип пристрою</button>
 </div>
 
 <div class="col-md-12 row">

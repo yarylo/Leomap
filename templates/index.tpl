@@ -11,9 +11,17 @@
 			{if $tpl_name eq 'map'}<button type="button" id="panelToggle" class="panel-toggle" title="Згорнути / розгорнути"><i class="fa fa-chevron-up"></i></button>{/if}
 			<nav class="panel-nav">
 				<a href="/leomap/"><i class="fa fa-map-o"></i> Карта</a>
-				{if $isSuper}<a href="/leomap/settings.php"><i class="fa fa-cog"></i> Налаштування</a>{/if}
+				{if $isAdmin}<a href="/leomap/settings.php"><i class="fa fa-cog"></i> Налаштування</a>{/if}
 			</nav>
 		</div>
+		{if $tpl_name eq 'settings' && count($plants) gt 1}
+		<div class="panel-section plant-panel">
+			<label for="plant_select"><i class="fa fa-industry"></i> Завод</label>
+			<select id="plant_select" class="form-control form-control-sm" onchange="changePlant(this.value)">
+				{html_options options=$plants selected=$curPlant}
+			</select>
+		</div>
+		{/if}
 		{if $tpl_name eq 'map'}
 		{if $canEdit}<button class="btn btn-success btn-block add" type="button" onclick="edit('Device','{$tab}','',{if isset($curFloor)}'{$curFloor}'{else}''{/if})"><i class="fa fa-plus"></i> Додати пристрій</button>{/if}
 		{if count($plants) gt 1}

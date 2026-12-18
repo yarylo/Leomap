@@ -1,4 +1,5 @@
 <div class="form-horizontal row" id="" name="">
+	<input type="hidden" class="inputData" name="plant_id" id="plant_id" value="{if isset($response.plant_id)}{$response.plant_id}{/if}">
 	<div class="input-group form-group col-md-8">
 		<div for="name" class="input-group-prepend col-md-6"><span class="input-group-text col-md-12">Назва</span></div>
 		<input type="text" class="form-control inputData required" placeholder="Назва" aria-label="name"  name="name" id="name" value="{if isset($response.name)}{$response.name}{/if}">

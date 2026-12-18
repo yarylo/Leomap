@@ -71,8 +71,15 @@ class Device extends App {
 		if(isset($parent_idValue) && (int)$parent_idValue > 0)
 			$parentOk = ($this->getFloorPlant((int)$this->db->getOne("SELECT `floor` FROM `device` WHERE `id` = ?", array((int)$parent_idValue))) === $plant);
 
+		// Тип пристрою має належати тому ж заводу
+		$typeOk = true;
+		if(isset($device_type_idValue) && (int)$device_type_idValue > 0)
+			$typeOk = ((int)$this->db->getOne("SELECT `plant_id` FROM `devicetype` WHERE `id` = ?", array((int)$device_type_idValue)) === $plant);
+
 		if(!$parentOk){
 			$message = "Пристрій, до якого підключається, має належати тому ж заводу";
+		}elseif(!$typeOk){
+			$message = "Тип пристрою не належить цьому заводу";
 		}elseif($isNew){
 			if($this->checkInsert($nameValue, $plant)==true){
 				$query = "INSERT INTO `device` (".$fields.") VALUES (".$value.")";
@@ -160,7 +167,7 @@ class Device extends App {
 		$this->tpl->assign("form", 'addDevice');
 		$this->tpl->assign("controller", 'Device');		
 		$this->tpl->assign("parent_id", array(""=>"Виберіть пристрій")+$this->getDevice('select', false, $plant));		
-		$this->tpl->assign("devicetype", $this->getTypeOptions());		
+		$this->tpl->assign("devicetype", $this->getTypeOptions($plant));		
 		$this->tpl->assign("floor", $this->getFloors($plant, 'select'));
 		$this->tpl->assign("divID", 'device');		
 		$this->tpl->assign("response", $response);		
@@ -245,10 +252,10 @@ class Device extends App {
 	}
 
 	// Типи пристроїв для фільтра на карті: id => назва
-	function getTypeOptions()
+	function getTypeOptions($plantId = 0)
 	{
 		$types = array();
-		foreach ((array)$this->db->getArray("SELECT `id`, `name` FROM `devicetype` ORDER BY `name`") as $t){
+		foreach ((array)$this->db->getArray("SELECT `id`, `name` FROM `devicetype` WHERE `plant_id` = ? ORDER BY `name`", array((int)$plantId)) as $t){
 			$types[$t['id']] = $t['name'];
 		}
 		return $types;

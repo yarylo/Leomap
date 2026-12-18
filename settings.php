@@ -8,8 +8,8 @@ if(!$settings->login()){
 	$tpl->display('login.tpl');
 	exit;
 }
-// Типи пристроїв спільні для всіх заводів - редагує лише супер-адмін
-if(!$settings->isSuper()){
+// Типи пристроїв окремі для кожного заводу: супер-адмін та адміни заводів
+if(!$settings->isAdmin()){
 	header('Location: index.php');
 	exit;
 }
@@ -17,6 +17,9 @@ if(!$settings->isSuper()){
 $settings->assignMenu($tpl);
 $tpl->assign("tableTitle", $settings->tableTitle('DeviceType'));
 $tpl->assign("tab", 'DeviceType');
-$tpl->assign("list", $settings->getDeviceType());
+$plant = $settings->getSettingsPlant();
+$tpl->assign("plants", $settings->getEditablePlants());
+$tpl->assign("curPlant", $plant);
+$tpl->assign("list", $settings->getDeviceType($plant));
 $tpl->assign("tpl_name", "settings");
 $tpl->display('index.tpl');

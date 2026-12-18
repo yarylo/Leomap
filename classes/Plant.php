@@ -20,6 +20,11 @@ class Plant extends Admin {
 			return $this->respondAdmin("Дані оновлено");
 		}
 		$this->db->execute("INSERT INTO `plants` (`name`) VALUES (?)", array($name));
+		// новий завод одразу отримує набір типів пристроїв першого заводу (далі редагується окремо)
+		$newId = (int)$this->db->Insert_ID();
+		$src = (int)$this->db->getOne("SELECT MIN(`id`) FROM `plants` WHERE `id` <> ?", array($newId));
+		if($newId > 0 && $src > 0)
+			$this->db->execute("INSERT INTO `devicetype` (`name`, `port_quantity`, `icon`, `size_w`, `size_h`, `ping`, `browser_conf`, `selectable`, `cabinet`, `description`, `color`, `plant_id`) SELECT `name`, `port_quantity`, `icon`, `size_w`, `size_h`, `ping`, `browser_conf`, `selectable`, `cabinet`, `description`, `color`, ? FROM `devicetype` WHERE `plant_id` = ?", array($newId, $src));
 		return $this->respondAdmin("Завод додано");
 	}
 
@@ -76,6 +81,7 @@ class Plant extends Admin {
 		}
 		$this->db->execute("UPDATE `users` SET `plant_id` = NULL WHERE `plant_id` = ?", array($id));
 		$this->db->execute("DELETE FROM `user_plants` WHERE `plant_id` = ?", array($id));
+		$this->db->execute("DELETE FROM `devicetype` WHERE `plant_id` = ?", array($id));
 		$this->db->execute("DELETE FROM `plants` WHERE `id` = ?", array($id));
 		foreach($files as $path){
 			if($path && strpos($path, Floor::UPLOAD_DIR) === 0 && strpos($path, '..') === false){

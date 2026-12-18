@@ -199,6 +199,36 @@ class App {
 		return (int)key($plants);
 	}
 
+	// Заводи, які користувач може редагувати: id => назва
+	function getEditablePlants()
+	{
+		$all = $this->getVisiblePlants();
+		if($this->isSuper())
+			return $all;
+		$u = $this->getUser();
+		$out = array();
+		foreach((array)($u ? $u['edit_plants'] : array()) as $id)
+			if(isset($all[$id]))
+				$out[$id] = $all[$id];
+		return $out;
+	}
+
+	// Завод, типи пристроїв якого показані на сторінці налаштувань (?plant= -> cookie -> перший доступний)
+	function getSettingsPlant()
+	{
+		$plants = $this->getEditablePlants();
+		if(!$plants)
+			return 0;
+		if(isset($_GET['plant']) && isset($plants[(int)$_GET['plant']])){
+			$id = (int)$_GET['plant'];
+			@setcookie('leomap_plant', $id, time()+86400*365);
+			return $id;
+		}
+		if(isset($_COOKIE['leomap_plant']) && isset($plants[(int)$_COOKIE['leomap_plant']]))
+			return (int)$_COOKIE['leomap_plant'];
+		return (int)key($plants);
+	}
+
 	// Змінні меню, потрібні на кожній сторінці
 	function assignMenu($tpl)
 	{

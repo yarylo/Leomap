@@ -581,3 +581,80 @@ jQuery(document).ready(function() {
 	});
 	applyHighlight();
 });
+
+
+/* ---- Стан мережі: перевірка пристроїв з позначкою ping раз на 15 секунд (jQuery, з браузера) ----
+   Браузер не вміє ICMP-ping, тому перевіряється відповідь пристрою на HTTP(S)-запит до його IP
+   (порт береться з поля "Порт", інакше стандартний 80/443), як у картинки через jQuery:
+   - будь-яка відповідь або швидка відмова (RST, 404, помилка сертифіката) - пристрій в мережі;
+   - немає відповіді за PING_TIMEOUT - немає зв'язку;
+   Обмеження: якщо роутер одразу повертає "host unreachable", браузер бачить швидку відмову,
+   і пристрій може показатися як "в мережі". Для надійного ICMP-ping потрібна перевірка на сервері. */
+var PING_INTERVAL = 15000;		// як часто перевіряти
+var PING_TIMEOUT  = 3000;		// скільки чекати відповіді
+var pingState = {};
+var pingBusy = false;
+var IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+
+function applyPing(){
+	$('.droppable[data-ping]').each(function(){
+		var id = this.id.replace('el', '');
+		var dot = $(this).find('.pingdot');
+		var st = pingState[id];
+		var name = $(this).data('name');
+		dot.removeClass('up down');
+		if(st === true){ dot.addClass('up'); this.title = name + ' - в мережі'; }
+		else if(st === false){ dot.addClass('down'); this.title = name + ' - немає зв\'язку'; }
+		else this.title = name;
+	});
+}
+
+// Перевірка одного пристрою: callback(true | false | null)
+function pingOne(ip, port, done){
+	if(!IPV4.test(ip)){ done(null); return; }
+	var host = ip + ((port > 0 && port < 65536) ? ':' + port : '');
+	var url = location.protocol + '//' + host + '/favicon.ico?_=' + Date.now() + Math.random();
+	var finished = false;
+	var img = $('<img>');
+	var finish = function(result){
+		if(finished) return;
+		finished = true;
+		clearTimeout(timer);
+		img.off().attr('src', '');
+		done(result);
+	};
+	var timer = setTimeout(function(){ finish(false); }, PING_TIMEOUT);
+	img.on('load', function(){ finish(true); })
+	   .on('error', function(){ finish(true); })
+	   .attr('src', url);
+}
+
+function pingDevices(){
+	if(pingBusy || document.hidden)
+		return;
+	var items = $('.droppable[data-ping]');
+	if(!items.length)
+		return;
+	pingBusy = true;
+	var left = items.length;
+	items.each(function(){
+		var id = this.id.replace('el', '');
+		pingOne(String($(this).data('ip')), parseInt($(this).data('port'), 10) || 0, function(res){
+			pingState[id] = res;
+			if(--left === 0){
+				pingBusy = false;
+				applyPing();
+			}
+		});
+	});
+}
+
+$(function(){
+	// карта перемальовується AJAX-ом - відновлюємо індикатори зі збереженого стану
+	var scroll = document.getElementById('scroll');
+	if(scroll && window.MutationObserver)
+		new MutationObserver(function(){ applyPing(); }).observe(scroll, {childList: true});
+	setTimeout(pingDevices, 500);
+	setInterval(pingDevices, PING_INTERVAL);
+	$(document).on('visibilitychange', function(){ if(!document.hidden) pingDevices(); });
+});

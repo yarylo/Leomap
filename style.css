@@ -430,3 +430,19 @@ body{
 	margin-top: 4px;
 }
 
+
+/* Стан мережі (ping) */
+.pingdot{
+	position: absolute;
+	top: -5px;
+	right: -5px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: #9aa5b1;
+	border: 1px solid #fff;
+	box-shadow: 0 0 2px rgba(0,0,0,.5);
+}
+.pingdot.up{ background: #28a745; }
+.pingdot.down{ background: #dc3545; animation: pingBlink 1s ease-in-out infinite; }
+@keyframes pingBlink{ 50%{ opacity: .35; } }

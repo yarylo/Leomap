@@ -250,7 +250,7 @@ class Device extends App {
 			$conds[] = "`d`.`floor` = '".(int)$floor."'";
 		$where = count($conds) ? "WHERE ".implode(' AND ', $conds)." " : '';
 		
-		$query = "SELECT `d`.*, `dt`.`size_w`, `dt`.`size_h`, `dt`.`icon`, `dt`.`color`, `dt`.`cabinet`, `d2`.`name` as pname  FROM `device` d LEFT JOIN `devicetype` dt ON `dt`.`id` = `d`.`device_type_id` LEFT JOIN `device` d2 ON `d2`.`id` = `d`.`parent_id` ".$where."  ORDER BY `d`.`parent_id`";
+		$query = "SELECT `d`.*, `dt`.`size_w`, `dt`.`size_h`, `dt`.`icon`, `dt`.`color`, `dt`.`cabinet`, `dt`.`ping`, `d2`.`name` as pname  FROM `device` d LEFT JOIN `devicetype` dt ON `dt`.`id` = `d`.`device_type_id` LEFT JOIN `device` d2 ON `d2`.`id` = `d`.`parent_id` ".$where."  ORDER BY `d`.`parent_id`";
 		
 		$devices = array();
 		foreach ($this->db->getArray($query) as $d){

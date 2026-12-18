@@ -333,7 +333,28 @@ function unlock(elem){
 	});
 }
 
-function zoomIn(){
+// Координати курсора відносно видимої області карти (для масштабування навколо курсора)
+function cursorInMap(e){
+	var $sc = $('.dragscroll');
+	if(!e || e.pageX === undefined || !$sc.length)
+		return null;
+	var off = $sc.offset();
+	var x = e.pageX - off.left, y = e.pageY - off.top;
+	if(x < 0 || y < 0 || x > $sc.width() || y > $sc.height())
+		return null;
+	return {x: x, y: y};
+}
+
+function zoomScroll(dsL, dsT, f, c){
+	var $sc = $('.dragscroll');
+	var cx = c ? c.x : $sc.width() / 2;
+	var cy = c ? c.y : $sc.height() / 2;
+	// точка карти під курсором залишається під курсором
+	$sc.scrollLeft((dsL + cx) * f - cx);
+	$sc.scrollTop((dsT + cy) * f - cy);
+}
+
+function zoomIn(c){
 	var sw = $('.zoomable').width();
 	var sh = $('.zoomable').height();
 	var dsL = $('.dragscroll').scrollLeft();
@@ -360,11 +381,10 @@ function zoomIn(){
 		$(this).css("font-size",dfs*1.05+"px");
 		
 	});
-	$('.dragscroll').scrollLeft(dsL*1.05);
-	$('.dragscroll').scrollTop(dsT*1.05);
+	zoomScroll(dsL, dsT, 1.05, c);
 }
 
-function zoomOut(){
+function zoomOut(c){
 	var sw = $('.zoomable').width();
 	var sh = $('.zoomable').height();
 	var dsL = $('.dragscroll').scrollLeft();
@@ -390,8 +410,7 @@ function zoomOut(){
 		$(this).css("top",dt/1.05+"px").css("left",dl/1.05+"px" );
 		$(this).css("font-size",dfs/1.05+"px");
 	});
-	$('.dragscroll').scrollLeft(dsL/1.05);
-	$('.dragscroll').scrollTop(dsT/1.05);
+	zoomScroll(dsL, dsT, 1/1.05, c);
 }
 
 function saveDevicePosition(devLeft, devTop, id){
@@ -457,9 +476,9 @@ jQuery(document).ready(function() {
 	$(window).bind('mousewheel', function(e){ 
 		if($(e.target).closest('.sidebar, .modal').length) return;
 		if(e.originalEvent.wheelDelta /120 > 0) { 
-			zoomIn();
+			zoomIn(cursorInMap(e));
 		} else{ 
-			zoomOut();
+			zoomOut(cursorInMap(e));
 		}
 	});
 
@@ -473,9 +492,9 @@ $(window).on('wheel', function(event){
 	if($(event.target).closest('.sidebar, .modal').length) return;
 	// deltaY obviously records vertical scroll, deltaX and deltaZ exist too 
 	if(event.originalEvent.deltaY < 0){ 
-	zoomIn();
+	zoomIn(cursorInMap(event));
 	} else { 
-	zoomOut();
+	zoomOut(cursorInMap(event));
 	} 
 });
 $(window).mouseup(function(){

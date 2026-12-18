@@ -581,3 +581,42 @@ jQuery(document).ready(function() {
 	});
 	applyHighlight();
 });
+
+
+/* ---- Стан мережі: перевірка пристроїв з позначкою ping раз на 15 секунд ---- */
+var PING_INTERVAL = 15000;
+var pingState = {};
+
+function applyPing(){
+	$('.droppable[data-ping]').each(function(){
+		var id = this.id.replace('el', '');
+		var dot = $(this).find('.pingdot');
+		var st = pingState[id];
+		dot.removeClass('up down');
+		var name = $(this).data('name');
+		if(st === true){ dot.addClass('up'); this.title = name + ' - в мережі'; }
+		else if(st === false){ dot.addClass('down'); this.title = name + ' - немає зв\'язку'; }
+		else this.title = name;
+	});
+}
+
+function pingDevices(){
+	if(document.hidden || !$('.droppable[data-ping]').length)
+		return;
+	$.post('index.php', {controller: 'Device', action: 'pingStatus', floor: $('#floor_select').val()}, function(data){
+		if(data && data.status){
+			pingState = data.status;
+			applyPing();
+		}
+	}, 'json');
+}
+
+$(function(){
+	// карта перемальовується AJAX-ом - відновлюємо індикатори зі збереженого стану
+	var scroll = document.getElementById('scroll');
+	if(scroll && window.MutationObserver)
+		new MutationObserver(function(){ applyPing(); }).observe(scroll, {childList: true});
+	setTimeout(pingDevices, 500);
+	setInterval(pingDevices, PING_INTERVAL);
+	$(document).on('visibilitychange', function(){ if(!document.hidden) pingDevices(); });
+});

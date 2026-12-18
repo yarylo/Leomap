@@ -3,7 +3,7 @@ require 'bootstrap.php';
 
 // Ім'я контролера та дії потрапляють у require/виклик методу, тому приймаємо їх лише зі списків
 $controllers = array('Device', 'Settings', 'Floor', 'User', 'Plant');
-$actions     = array('add', 'edit', 'delete', 'setDevicePosition');
+$actions     = array('add', 'edit', 'delete', 'setDevicePosition', 'pingStatus');
 
 $controller = isset($_REQUEST['controller']) ? $_REQUEST['controller'] : 'Device';
 if(!in_array($controller, $controllers, true)){

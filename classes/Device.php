@@ -2,127 +2,83 @@
 class Device extends App {
 	function add()
 	{
-		$id = $this->validInputData($_REQUEST['id']);
-		$fields = 'name';
-		$nameValue = $this->validInputData($_REQUEST['name'],'v');
-		$value = "'".$nameValue."'";
-
-		if(isset($_REQUEST['parent_id'])){
-			$fields .= ', parent_id';
-			$parent_idValue = $this->validInputData($_REQUEST['parent_id']); 
-			
-			if($parent_idValue == '')
-				$parent_idValue = "0";
-			$value .= ",'".$parent_idValue."'";
-		}
-		
-		if(isset($_REQUEST['ip'])){
-			$fields .= ', ip';
-			$ipValue = $this->validInputData($_REQUEST['ip']); 
-			$value .= ",'".$ipValue."'";
-		}
-		
-		if(isset($_REQUEST['port'])){
-			$fields .= ', port';
-			$portValue = $this->validInputData($_REQUEST['ip']); 
-			
-			if($portValue == '')
-				$portValue = "0";
-			$value .= ",'".$portValue."'";
-		}
-		
-		if(isset($_REQUEST['device_type_id'])){
-			$fields .= ', device_type_id';
-			$device_type_idValue = $this->validInputData($_REQUEST['device_type_id']); 
-			
-			if($device_type_idValue == '')
-				$device_type_idValue = "0";
-			$value .= ",'".$device_type_idValue."'";
-		}
-		
+		$id    = isset($_REQUEST['id']) ? (int)$this->validInputData($_REQUEST['id']) : 0;
+		$isNew = $id <= 0;
+		$name  = mb_substr(trim(strip_tags(isset($_REQUEST['name']) ? $_REQUEST['name'] : '')), 0, 100);
+		$parent = isset($_REQUEST['parent_id']) ? (int)$this->validInputData($_REQUEST['parent_id']) : 0;
+		$ip    = mb_substr(trim(strip_tags(isset($_REQUEST['ip']) ? $_REQUEST['ip'] : '')), 0, 45);
+		$port  = isset($_REQUEST['port']) ? (int)$this->validInputData($_REQUEST['port']) : 0;
+		$type  = isset($_REQUEST['device_type_id']) ? (int)$this->validInputData($_REQUEST['device_type_id']) : 0;
+		$descr = trim(strip_tags(isset($_REQUEST['description']) ? $_REQUEST['description'] : ''));
 		$curFloor = isset($_REQUEST['current_floor']) ? (int)$this->validInputData($_REQUEST['current_floor']) : 0;
+		$floor = isset($_REQUEST['floor']) ? (int)$this->validInputData($_REQUEST['floor']) : 0;
+		if($floor <= 0)
+			$floor = $curFloor;
+		if($port < 0 || $port > 65535)
+			$port = 0;
 
-		if(isset($_REQUEST['floor'])){
-			$fields .= ', floor';
-			$floorValue = $this->validInputData($_REQUEST['floor']); 
-			
-			if($floorValue == '')
-				$floorValue = ($curFloor > 0) ? $curFloor : "1";
-			$value .= ",'".$floorValue."'";
-		}
-		
-		if(isset($_REQUEST['description'])){
-			$fields .= ', description';
-			$descriptionValue = $this->validInputData($_REQUEST['description'],'v'); 
-			$value .= ",'".$descriptionValue."'";
-		}
-		
-		
 		// Права: редагувати можна лише пристрої заводів, якими керує користувач
-		$targetFloor = isset($floorValue) ? (int)$floorValue : $curFloor;
-		$plant = $this->getFloorPlant($targetFloor);
+		$plant = $this->getFloorPlant($floor);
 		$this->requireEdit($plant);
-		$isNew = isset($_REQUEST['id']) && $_REQUEST['id']=='';
-		if(!$isNew)
-			$this->requireEdit($this->getFloorPlant((int)$this->db->getOne("SELECT `floor` FROM `device` WHERE `id` = ?", array((int)$id))));
+		if(!$isNew){
+			$oldFloor = $this->db->getOne("SELECT `floor` FROM `device` WHERE `id` = ?", array($id));
+			if($oldFloor === false || $oldFloor === null)
+				$this->deny("Пристрій не знайдено");
+			$this->requireEdit($this->getFloorPlant((int)$oldFloor));
+		}
 
-		// Пристрій можна підключити лише до пристрою того ж заводу
-		$parentOk = true;
-		if(isset($parent_idValue) && (int)$parent_idValue > 0)
-			$parentOk = ($this->getFloorPlant((int)$this->db->getOne("SELECT `floor` FROM `device` WHERE `id` = ?", array((int)$parent_idValue))) === $plant);
-
-		// Тип пристрою має належати тому ж заводу
-		$typeOk = true;
-		if(isset($device_type_idValue) && (int)$device_type_idValue > 0)
-			$typeOk = ((int)$this->db->getOne("SELECT `plant_id` FROM `devicetype` WHERE `id` = ?", array((int)$device_type_idValue)) === $plant);
-
-		if(!$parentOk){
+		if($plant <= 0){
+			$message = "Поверх не знайдено";
+		}elseif($name === ''){
+			$message = "Вкажіть назву";
+		}elseif($ip !== '' && $ip !== '0' && !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)){
+			$message = "Некоректна IP-адреса";
+		}elseif($parent > 0 && $this->getFloorPlant((int)$this->db->getOne("SELECT `floor` FROM `device` WHERE `id` = ?", array($parent))) !== $plant){
+			// Пристрій можна підключити лише до пристрою того ж заводу
 			$message = "Пристрій, до якого підключається, має належати тому ж заводу";
-		}elseif(!$typeOk){
+		}elseif($parent > 0 && !$isNew && ($parent === $id || $this->isDescendant($parent, $id))){
+			$message = "Пристрій не можна підключити до самого себе або до свого підпорядкованого пристрою";
+		}elseif($type > 0 && (int)$this->db->getOne("SELECT `plant_id` FROM `devicetype` WHERE `id` = ?", array($type)) !== $plant){
+			// Тип пристрою має належати тому ж заводу
 			$message = "Тип пристрою не належить цьому заводу";
+		}elseif(!$this->checkInsert($name, $plant, $isNew ? false : $id)){
+			$message = $isNew ? "Дані вже існують" : "Такі дані вже існують";
 		}elseif($isNew){
-			if($this->checkInsert($nameValue, $plant)==true){
-				$query = "INSERT INTO `device` (".$fields.") VALUES (".$value.")";
-				
-				$result = $this->db->execute($query);	
-				$message = "Дані додано";
+			$this->db->execute("INSERT INTO `device` (`name`, `parent_id`, `ip`, `port`, `device_type_id`, `floor`, `description`) VALUES (?, ?, ?, ?, ?, ?, ?)",
+				array($name, $parent, $ip, $port, $type, $floor, $descr));
+			$message = "Дані додано";
 
-				// Якщо пристрій підключається до шафи - розміщуємо його в межах шафи на карті
-				$newId = (int)$this->db->Insert_ID();
-				$parentForPlace = isset($parent_idValue) ? (int)$parent_idValue : 0;
-				$typeForPlace = isset($device_type_idValue) ? (int)$device_type_idValue : 0;
-				if($newId > 0 && $parentForPlace > 0){
-					$place = $this->getCabinetPlacement($parentForPlace, $typeForPlace, $newId);
-					if($place){
-						$this->db->execute("UPDATE `device` SET `left` = ?, `top` = ?, `floor` = ? WHERE `id` = ?", array($place['left'], $place['top'], $place['floor'], $newId));
-						if($curFloor > 0 && $place['floor'] != $curFloor)
-							$message = "Дані додано (пристрій розміщено в шафі на поверсі, де вона стоїть)";
-					}
+			// Якщо пристрій підключається до шафи - розміщуємо його в межах шафи на карті
+			$newId = (int)$this->db->Insert_ID();
+			if($newId > 0 && $parent > 0){
+				$place = $this->getCabinetPlacement($parent, $type, $newId);
+				if($place){
+					$this->db->execute("UPDATE `device` SET `left` = ?, `top` = ?, `floor` = ? WHERE `id` = ?", array($place['left'], $place['top'], $place['floor'], $newId));
+					if($curFloor > 0 && $place['floor'] != $curFloor)
+						$message = "Дані додано (пристрій розміщено в шафі на поверсі, де вона стоїть)";
 				}
-			} else {
-				$message = "Дані вже існують";
 			}
 		}else{
-			if($this->checkInsert($nameValue, $plant, $id)==true){
-				$query = "UPDATE `device` SET 
-									`name` = '".$nameValue."', 
-									`parent_id` = '".$parent_idValue."', 
-									`ip` = '".$ipValue."', 
-									`device_type_id` = '".$device_type_idValue."', 
-									`floor` = '".$floorValue."', 
-									`description` = '".$descriptionValue."' 
-						 WHERE id = '".$id."'";		
-		
-				$this->db->execute($query);
-				$message = "Дані оновлено";
-			} else {
-				$message = "Такі дані вже існують";
-				
-			}
-
+			$this->db->execute("UPDATE `device` SET `name` = ?, `parent_id` = ?, `ip` = ?, `port` = ?, `device_type_id` = ?, `floor` = ?, `description` = ? WHERE `id` = ?",
+				array($name, $parent, $ip, $port, $type, $floor, $descr, $id));
+			$message = "Дані оновлено";
 		}
-		
+
 		echo json_encode(array("message"=>$message,"main"=>$this->renderMap($curFloor)));
+	}
+
+	// Чи $candidate підпорядкований (прямо чи через ланцюжок) пристрою $id
+	protected function isDescendant($candidate, $id)
+	{
+		$seen = array();
+		$cur = (int)$candidate;
+		while($cur > 0 && !isset($seen[$cur])){
+			if($cur === (int)$id)
+				return true;
+			$seen[$cur] = true;
+			$cur = (int)$this->db->getOne("SELECT `parent_id` FROM `device` WHERE `id` = ?", array($cur));
+		}
+		return false;
 	}
 
 	// Карта (шаблон map.tpl) вибраного поверху; порожня, якщо поверх недоступний користувачу
@@ -159,7 +115,7 @@ class Device extends App {
 		$this->requireEdit($plant);
 
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!='')
-			$title = 'Редагувати ( '.$response['name'].' )';
+			$title = 'Редагувати ( '.htmlspecialchars($response['name']).' )';
 		else
 			$title = 'Додати';
 
@@ -191,7 +147,7 @@ class Device extends App {
 				$this->db->execute($query);	
 				$message = "Дані видалено";
 			}else
-				$message = "Дані вже використовуються. Дані не видалено";
+				$message = "До пристрою підключені інші пристрої. Спочатку видаліть або перепідключіть їх";
 			
 			$curFloor = isset($_REQUEST['current_floor']) ? (int)$this->validInputData($_REQUEST['current_floor']) : 0;
 			echo json_encode(array("message"=>$message,"main"=>$this->renderMap($curFloor)));
@@ -202,7 +158,7 @@ class Device extends App {
 	function getDelete($tab = false, $id = false)
 	{	
 		$query = "SELECT `name`  FROM `device` Where `id`='".(int)$id."'";
-		return $this->db->getOne($query);
+		return htmlspecialchars((string)$this->db->getOne($query));
 	}
 
 	// Назва пристрою має бути унікальною в межах заводу
@@ -218,8 +174,8 @@ class Device extends App {
 	}
 
 	function checkDel($id)
-	{	
-		return true;
+	{
+		return (int)$this->db->getOne("SELECT COUNT(`id`) FROM `device` WHERE `parent_id` = ?", array((int)$id)) < 1;
 	}
 
 	// Якщо $parentId - шафа, повертає позицію (left, top) всередині неї для нового пристрою типу $typeId

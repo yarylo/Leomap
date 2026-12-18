@@ -51,20 +51,38 @@ class Plant extends Admin {
 		if(!$row)
 			return $this->respondAdmin("Завод не знайдено");
 
+		$floors  = (int)$this->db->getOne("SELECT COUNT(`id`) FROM `floors` WHERE `plant_id` = ?", array($id));
+		$devices = (int)$this->db->getOne("SELECT COUNT(d.`id`) FROM `device` d JOIN `floors` f ON f.`id` = d.`floor` WHERE f.`plant_id` = ?", array($id));
+		$users   = (int)$this->db->getOne("SELECT COUNT(`id`) FROM `users` WHERE `plant_id` = ?", array($id));
+
 		if(!isset($_REQUEST['parameter']) || $_REQUEST['parameter'] != 1){
+			$what = htmlspecialchars($row['name']);
+			if($floors || $users)
+				$what .= " &mdash; буде видалено разом з вмістом: поверхів $floors, пристроїв $devices"
+					.($users ? "; користувачів і груп ($users) буде відкріплено від заводу і вони втратять доступ до нього" : "");
 			$this->tpl->assign("confirm", 'confirm');
-			$this->tpl->assign("ID", htmlspecialchars($row['name']));
+			$this->tpl->assign("ID", $what);
 			echo json_encode(array("main"=>$this->tpl->fetch('include/modals.tpl')));
 			return;
 		}
 
-		$floors = (int)$this->db->getOne("SELECT COUNT(`id`) FROM `floors` WHERE `plant_id` = ?", array($id));
-		$users  = (int)$this->db->getOne("SELECT COUNT(`id`) FROM `users` WHERE `plant_id` = ?", array($id));
-		if($floors > 0 || $users > 0)
-			return $this->respondAdmin("Завод не порожній (поверхів: $floors, користувачів: $users). Спочатку видаліть або перенесіть їх.");
-
+		// каскад: пристрої, поверхи (з файлами схем), прив'язки користувачів
+		require_once __DIR__.'/Floor.php';
+		$files = array();
+		foreach((array)$this->db->getArray("SELECT `id`, `image` FROM `floors` WHERE `plant_id` = ?", array($id)) as $f){
+			$this->db->execute("DELETE FROM `device` WHERE `floor` = ?", array((int)$f['id']));
+			$this->db->execute("DELETE FROM `floors` WHERE `id` = ?", array((int)$f['id']));
+			$files[] = $f['image'];
+		}
+		$this->db->execute("UPDATE `users` SET `plant_id` = NULL WHERE `plant_id` = ?", array($id));
 		$this->db->execute("DELETE FROM `user_plants` WHERE `plant_id` = ?", array($id));
 		$this->db->execute("DELETE FROM `plants` WHERE `id` = ?", array($id));
+		foreach($files as $path){
+			if($path && strpos($path, Floor::UPLOAD_DIR) === 0 && strpos($path, '..') === false){
+				$full = dirname(__DIR__).'/'.$path;
+				if(is_file($full)) @unlink($full);
+			}
+		}
 		return $this->respondAdmin("Завод видалено");
 	}
 }

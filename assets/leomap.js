@@ -2,8 +2,24 @@ function currentFloor(){
 	return $('#floor_select').length ? $('#floor_select').val() : '';
 }
 
+function currentPlant(){
+	return $('#plant_select').length ? $('#plant_select').val() : '';
+}
+
+function changePlant(id){
+	window.location.href = window.location.pathname + '?plant=' + encodeURIComponent(id);
+}
+
 function changeFloor(id){
-	window.location.href = window.location.pathname + '?floor=' + encodeURIComponent(id);
+	var plant = currentPlant();
+	window.location.href = window.location.pathname + '?' + (plant !== '' ? 'plant=' + encodeURIComponent(plant) + '&' : '') + 'floor=' + encodeURIComponent(id);
+}
+
+// Показує причину відмови сервера (наприклад, 403 - недостатньо прав)
+function ajaxFail(xhr){
+	var msg = (xhr && xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Помилка сервера' + (xhr ? ' (' + xhr.status + ')' : '');
+	$("#message").html(msg);
+	showMessage();
 }
 
 function saveFloor(){
@@ -17,6 +33,7 @@ function saveFloor(){
 	fd.append('action', 'add');
 	fd.append('id', $('#floor_id').val());
 	fd.append('name', name);
+	fd.append('plant_id', $('#floor_plant').val() || currentPlant());
 	var file = $('#floor_image')[0].files[0];
 	if(file){
 		fd.append('image', file);
@@ -37,8 +54,9 @@ function saveFloor(){
 			$("#message").html(data.message);
 			showMessage();
 		}
-	}).fail(function(){
+	}).fail(function(xhr){
 		$('#submit_button').prop('disabled', false);
+		if(xhr.status == 403 || xhr.status == 400) return ajaxFail(xhr);
 		$("#message").html("Помилка завантаження. Перевірте розмір файлу.");
 		showMessage();
 	});
@@ -52,9 +70,9 @@ function deleteFloor(id){
 		$("#message").html(data.message);
 		showMessage();
 		if(data.ok){
-			setTimeout(function(){ window.location.href = window.location.pathname; }, 800);
+			setTimeout(function(){ changePlant(currentPlant()); }, 800);
 		}
-	}, 'json');
+	}, 'json').fail(ajaxFail);
 }
 
 function add(divID, validFunction){
@@ -89,7 +107,7 @@ function add(divID, validFunction){
 					showMessage();
 				}
 			},'json'
-		);		
+		).fail(ajaxFail);		
 		$('#addEdit').modal("hide");
 		$('#addEdit').html("");		
 		setTimeout(function()
@@ -116,10 +134,7 @@ function edit(Controller, TAB, id, param, refresh){
 			$('#addEdit').modal();
 			contextMenu();
 		}
-	).fail(function(xhr){
-		$("#message").html("Не вдалося відкрити форму (помилка сервера " + xhr.status + ")");
-		showMessage();
-	});
+	).fail(ajaxFail);
 }
 function del(Controller, refreshDiv, ID, param, refresh){
 	if(refresh != false)
@@ -153,7 +168,7 @@ function del(Controller, refreshDiv, ID, param, refresh){
 		}, 700);	
 		
 	},'json'
-	);
+	).fail(ajaxFail);
 	if(param != 1){
 		setTimeout(function()
 		{
@@ -397,7 +412,7 @@ function saveDevicePosition(devLeft, devTop, id){
 					showMessage();
 				}
 			},'json'
-		);		
+		).fail(ajaxFail);		
 }
 
 jQuery(document).ready(function() {	

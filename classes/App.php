@@ -3,6 +3,8 @@ class App {
 	protected $db = null;
 	public $debug = false;		// Debug mode	
 	protected $tpl = null;
+	protected $user = false;		// рядок поточного користувача (false - ще не завантажено, null - немає)
+	protected $plants = null;		// заводи, доступні поточному користувачу: id => назва
 
 	public function __construct()
 	{
@@ -40,20 +42,128 @@ class App {
 	
 	function login()
 	{
-		if(USER == '')
-			return false;
-		return $this->db->getOne("SELECT id FROM users WHERE name like ?", array(USER)) > 0;
+		return $this->getUser() !== null;
 	}
 
-	// Поверхи: 'select' => array(id => name), інакше array(id => рядок)
-	function getFloors($param = false)
+	// Поточний користувач (id, name, role, plant_id) або null, якщо його немає в таблиці users
+	function getUser()
+	{
+		if($this->user === false){
+			$row = (USER == '') ? false : $this->db->getRow("SELECT `id`, `name`, `role`, `plant_id` FROM `users` WHERE `name` like ?", array(USER));
+			$this->user = !empty($row) ? $row : null;
+		}
+		return $this->user;
+	}
+
+	// Ролі: superadmin - усі заводи й адміністрування; admin - свій завод; user - лише перегляд
+	function isSuper()
+	{
+		$u = $this->getUser();
+		return $u && $u['role'] === 'superadmin';
+	}
+
+	// Супер-адмін або адмін заводу (має доступ до сторінки адміністрування)
+	function isAdmin()
+	{
+		$u = $this->getUser();
+		return $u && in_array($u['role'], array('superadmin', 'admin'), true);
+	}
+
+	// Заводи, які бачить користувач: id => назва
+	function getVisiblePlants()
+	{
+		if($this->plants === null){
+			$this->plants = array();
+			$u = $this->getUser();
+			if($u){
+				if($this->isSuper())
+					$rows = $this->db->getArray("SELECT `id`, `name` FROM `plants` ORDER BY `name`");
+				elseif($u['role'] === 'admin')
+					$rows = $this->db->getArray("SELECT `id`, `name` FROM `plants` WHERE `id` = ?", array((int)$u['plant_id']));
+				else
+					$rows = $this->db->getArray("SELECT `id`, `name` FROM `plants` WHERE `id` = ? OR `id` IN (SELECT `plant_id` FROM `user_plants` WHERE `user_id` = ?) ORDER BY `name`", array((int)$u['plant_id'], (int)$u['id']));
+				foreach ((array)$rows as $r)
+					$this->plants[$r['id']] = $r['name'];
+			}
+		}
+		return $this->plants;
+	}
+
+	function canSeePlant($plantId)
+	{
+		$plants = $this->getVisiblePlants();
+		return isset($plants[(int)$plantId]);
+	}
+
+	// Редагувати завод (поверхи, пристрої, користувачів) може супер-адмін та адмін цього заводу
+	function canEditPlant($plantId)
+	{
+		$u = $this->getUser();
+		if(!$u || !$this->canSeePlant($plantId))
+			return false;
+		return $this->isSuper() || ($u['role'] === 'admin' && (int)$u['plant_id'] === (int)$plantId);
+	}
+
+	// Відповідь 403 для AJAX-дій без достатніх прав
+	function deny($message = "Недостатньо прав")
+	{
+		http_response_code(403);
+		header('Content-Type: application/json; charset=utf-8');
+		echo json_encode(array("ok"=>false, "message"=>$message));
+		exit;
+	}
+
+	function requireEdit($plantId)
+	{
+		if(!$this->canEditPlant($plantId))
+			$this->deny();
+	}
+
+	function requireSuper()
+	{
+		if(!$this->isSuper())
+			$this->deny();
+	}
+
+	function requireAdmin()
+	{
+		if(!$this->isAdmin())
+			$this->deny();
+	}
+
+	// Вибраний завод: ?plant=ID, інакше останній вибраний (cookie), інакше завод користувача, інакше перший доступний
+	function getCurrentPlant()
+	{
+		$plants = $this->getVisiblePlants();
+		if(!$plants)
+			return 0;
+		if(isset($_GET['plant']) && isset($plants[(int)$_GET['plant']])){
+			$id = (int)$_GET['plant'];
+			@setcookie('leomap_plant', $id, time()+86400*365);
+			return $id;
+		}
+		if(isset($_COOKIE['leomap_plant']) && isset($plants[(int)$_COOKIE['leomap_plant']]))
+			return (int)$_COOKIE['leomap_plant'];
+		$u = $this->getUser();
+		if($u && isset($plants[(int)$u['plant_id']]))
+			return (int)$u['plant_id'];
+		return (int)key($plants);
+	}
+
+	// Змінні меню, потрібні на кожній сторінці
+	function assignMenu($tpl)
+	{
+		$tpl->assign("isSuper", $this->isSuper());
+		$tpl->assign("isAdmin", $this->isAdmin());
+	}
+
+	// Поверхи заводу: 'select' => array(id => name), інакше array(id => рядок)
+	function getFloors($plantId, $param = false)
 	{
 		$floors = array();
-		try{
-			$rows = $this->db->getArray("SELECT * FROM `floors` ORDER BY `id`");
-		}catch(Throwable $e){
-			$rows = array(); // таблиці floors ще немає (не виконано sql/floors.sql)
-		}
+		if(!$this->canSeePlant($plantId))
+			return $floors;
+		$rows = $this->db->getArray("SELECT * FROM `floors` WHERE `plant_id` = ? ORDER BY `id`", array((int)$plantId));
 		foreach ((array)$rows as $f){
 			$floors[$f['id']] = ($param == 'select') ? $f['name'] : $f;
 		}
@@ -71,15 +181,23 @@ class App {
 				$row = false;
 			}
 		}
+		if($row && !$this->canSeePlant($row['plant_id']))
+			$row = false;
 		if(!$row)
 			$row = array('id'=>0, 'name'=>'', 'image'=>'', 'width'=>3277, 'height'=>2892);
 		return $row;
 	}
 
-	// Вибраний поверх: ?floor=ID, інакше останній вибраний (cookie), інакше перший
-	function getCurrentFloor()
+	// Завод, до якого належить поверх (0, якщо поверху немає)
+	function getFloorPlant($floorId)
 	{
-		$floors = $this->getFloors('select');
+		return (int)$this->db->getOne("SELECT `plant_id` FROM `floors` WHERE `id` = ?", array((int)$floorId));
+	}
+
+	// Вибраний поверх заводу: ?floor=ID, інакше останній вибраний (cookie), інакше перший
+	function getCurrentFloor($plantId)
+	{
+		$floors = $this->getFloors($plantId, 'select');
 		if(isset($_GET['floor']) && isset($floors[(int)$_GET['floor']])){
 			$id = (int)$_GET['floor'];
 			@setcookie('leomap_floor', $id, time()+86400*365);

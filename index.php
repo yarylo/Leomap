@@ -1,13 +1,8 @@
 <?php
-require 'include/init.php';
-require 'classes/App.php';
-
-// Шаблони завжди перевіряються на зміни, а стилі/скрипти оновлюються в браузері після кожної зміни файлу
-if(method_exists($tpl, 'setCompileCheck')) $tpl->setCompileCheck(1); else $tpl->compile_check = true;
-$tpl->assign('assetVer', max((int)@filemtime('style.css'), (int)@filemtime('assets/leomap.js')));
+require 'bootstrap.php';
 
 // Ім'я контролера та дії потрапляють у require/виклик методу, тому приймаємо їх лише зі списків
-$controllers = array('Device', 'Settings', 'Floor');
+$controllers = array('Device', 'Settings', 'Floor', 'User', 'Plant');
 $actions     = array('add', 'edit', 'delete', 'setDevicePosition');
 
 $controller = isset($_REQUEST['controller']) ? $_REQUEST['controller'] : 'Device';
@@ -34,13 +29,18 @@ if(isset($_REQUEST['controller'])){
 	exit;
 }
 
-// Головна сторінка: карта вибраного поверху
-$curFloor = $app->getCurrentFloor();
+// Головна сторінка: карта вибраного поверху вибраного заводу
+$plant    = $app->getCurrentPlant();
+$curFloor = $plant ? $app->getCurrentFloor($plant) : 0;
+$app->assignMenu($tpl);
 $tpl->assign("tab", 'Device');
-$tpl->assign("floors", $app->getFloors('select'));
+$tpl->assign("plants", $app->getVisiblePlants());
+$tpl->assign("curPlant", $plant);
+$tpl->assign("canEdit", $app->canEditPlant($plant));
+$tpl->assign("floors", $app->getFloors($plant, 'select'));
 $tpl->assign("curFloor", $curFloor);
 $tpl->assign("typeOptions", array(""=>"Усі типи")+$app->getTypeOptions());
 $tpl->assign("floorMap", $app->getFloorRow($curFloor));
-$tpl->assign("list", $app->getDevice(false, $curFloor));
+$tpl->assign("list", $curFloor ? $app->getDevice(false, $curFloor) : array());
 $tpl->assign("tpl_name", "map");
 $tpl->display('index.tpl');

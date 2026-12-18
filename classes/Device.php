@@ -58,8 +58,23 @@ class Device extends App {
 		}
 		
 		
-		if(isset($_REQUEST['id']) && $_REQUEST['id']==''){
-			if($this->checkInsert($nameValue)==true){
+		// Права: редагувати можна лише пристрої заводів, якими керує користувач
+		$targetFloor = isset($floorValue) ? (int)$floorValue : $curFloor;
+		$plant = $this->getFloorPlant($targetFloor);
+		$this->requireEdit($plant);
+		$isNew = isset($_REQUEST['id']) && $_REQUEST['id']=='';
+		if(!$isNew)
+			$this->requireEdit($this->getFloorPlant((int)$this->db->getOne("SELECT `floor` FROM `device` WHERE `id` = ?", array((int)$id))));
+
+		// Пристрій можна підключити лише до пристрою того ж заводу
+		$parentOk = true;
+		if(isset($parent_idValue) && (int)$parent_idValue > 0)
+			$parentOk = ($this->getFloorPlant((int)$this->db->getOne("SELECT `floor` FROM `device` WHERE `id` = ?", array((int)$parent_idValue))) === $plant);
+
+		if(!$parentOk){
+			$message = "Пристрій, до якого підключається, має належати тому ж заводу";
+		}elseif($isNew){
+			if($this->checkInsert($nameValue, $plant)==true){
 				$query = "INSERT INTO `device` (".$fields.") VALUES (".$value.")";
 				
 				$result = $this->db->execute($query);	
@@ -81,7 +96,7 @@ class Device extends App {
 				$message = "Дані вже існують";
 			}
 		}else{
-			if($this->checkInsert($nameValue, $id)==true){
+			if($this->checkInsert($nameValue, $plant, $id)==true){
 				$query = "UPDATE `device` SET 
 									`name` = '".$nameValue."', 
 									`parent_id` = '".$parent_idValue."', 
@@ -100,26 +115,41 @@ class Device extends App {
 
 		}
 		
-		$this->tpl->assign("list", $this->getDevice(false, $curFloor));
-		$this->tpl->assign("floorMap", $this->getFloorRow($curFloor));
+		echo json_encode(array("message"=>$message,"main"=>$this->renderMap($curFloor)));
+	}
+
+	// Карта (шаблон map.tpl) вибраного поверху; порожня, якщо поверх недоступний користувачу
+	protected function renderMap($floorId)
+	{
+		$floorId = (int)$floorId;
+		$plant = $floorId > 0 ? $this->getFloorPlant($floorId) : 0;
+		if(!$this->canSeePlant($plant))
+			$floorId = 0;
+		$this->tpl->assign("list", $floorId > 0 ? $this->getDevice(false, $floorId) : array());
+		$this->tpl->assign("floorMap", $this->getFloorRow($floorId));
+		$this->tpl->assign("canEdit", $floorId > 0 && $this->canEditPlant($plant));
 		$this->tpl->assign("tab", 'Device');
-		$main = $this->tpl->fetch('include/map.tpl');
-		echo json_encode(array("message"=>$message,"main"=>$main));
+		return $this->tpl->fetch('include/map.tpl');
 	}
 	
 	function edit()
 	{			
 		$response = '';
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!=''){
-			$id = $this->validInputData($_REQUEST['id']);
+			$id = (int)$this->validInputData($_REQUEST['id']);
 
-			$query="SELECT * FROM `device` WHERE id = ".$id;
-			$response = $this->db->getRow($query);
+			$response = $this->db->getRow("SELECT * FROM `device` WHERE `id` = ?", array($id));
+			if(!$response)
+				$this->deny("Пристрій не знайдено");
+			$plant = $this->getFloorPlant($response['floor']);
 		}else{
+			$plant = (isset($_REQUEST['param']) && (int)$_REQUEST['param'] > 0) ? $this->getFloorPlant((int)$_REQUEST['param']) : $this->getCurrentPlant();
 			$response = array('id'=>'', 'name'=>'', 'parent_id'=>'', 'ip'=>'', 'port'=>'', 'device_type_id'=>'', 'floor'=>'', 'description'=>'');
 			if(isset($_REQUEST['param']) && (int)$_REQUEST['param'] > 0)
 				$response['floor'] = (int)$_REQUEST['param'];
 		}
+
+		$this->requireEdit($plant);
 
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!='')
 			$title = 'Редагувати ( '.$response['name'].' )';
@@ -129,9 +159,9 @@ class Device extends App {
 		$this->tpl->assign("title", $title);
 		$this->tpl->assign("form", 'addDevice');
 		$this->tpl->assign("controller", 'Device');		
-		$this->tpl->assign("parent_id", array(""=>"Виберіть пристрій")+$this->getDevice('select'));		
+		$this->tpl->assign("parent_id", array(""=>"Виберіть пристрій")+$this->getDevice('select', false, $plant));		
 		$this->tpl->assign("devicetype", $this->getTypeOptions());		
-		$this->tpl->assign("floor", $this->getFloors('select'));
+		$this->tpl->assign("floor", $this->getFloors($plant, 'select'));
 		$this->tpl->assign("divID", 'device');		
 		$this->tpl->assign("response", $response);		
 		$this->tpl->display('include/modals.tpl');			
@@ -139,8 +169,9 @@ class Device extends App {
 		
 	function delete()
 	{		
-		$id = $this->validInputData($_REQUEST['id']);
+		$id = (int)$this->validInputData($_REQUEST['id']);
 		$tab = $this->validInputData($_REQUEST['refreshTab'], 'v');
+		$this->requireEdit($this->getFloorPlant((int)$this->db->getOne("SELECT `floor` FROM `device` WHERE `id` = ?", array($id))));
 		if(!isset($_REQUEST['parameter']) || $_REQUEST['parameter'] != 1){			
 			$this->tpl->assign("confirm", 'confirm');
 			$this->tpl->assign("ID", $this->getDelete($tab, $id));
@@ -156,11 +187,7 @@ class Device extends App {
 				$message = "Дані вже використовуються. Дані не видалено";
 			
 			$curFloor = isset($_REQUEST['current_floor']) ? (int)$this->validInputData($_REQUEST['current_floor']) : 0;
-			$this->tpl->assign("list", $this->getDevice(false, $curFloor));
-			$this->tpl->assign("floorMap", $this->getFloorRow($curFloor));
-			$this->tpl->assign("tab", 'Device');
-			$main = $this->tpl->fetch('include/map.tpl');
-			echo json_encode(array("message"=>$message,"main"=>$main));
+			echo json_encode(array("message"=>$message,"main"=>$this->renderMap($curFloor)));
 		}
 
 	}
@@ -171,16 +198,16 @@ class Device extends App {
 		return $this->db->getOne($query);
 	}
 
-	function checkInsert($name, $id = false)
+	// Назва пристрою має бути унікальною в межах заводу
+	function checkInsert($name, $plantId, $id = false)
 	{	
-		$where = '';
-		if($id>0)
-			$where = " AND `id` <> '".$id."'";
-		$query = "SELECT COUNT(`id`) FROM `device` WHERE (`name` like '".$name."') ".$where;				
-		if($this->db->getOne($query)>=1)				
-			return false;
-		else
-			return true;
+		$sql = "SELECT COUNT(d.`id`) FROM `device` d JOIN `floors` f ON f.`id` = d.`floor` WHERE d.`name` = ? AND f.`plant_id` = ?";
+		$params = array(stripslashes($name), (int)$plantId);
+		if($id > 0){
+			$sql .= " AND d.`id` <> ?";
+			$params[] = (int)$id;
+		}
+		return $this->db->getOne($sql, $params) < 1;
 	}
 
 	function checkDel($id)
@@ -227,9 +254,14 @@ class Device extends App {
 		return $types;
 	}
 
-	function getDevice($param = false, $floor = false)
+	function getDevice($param = false, $floor = false, $plantId = false)
 	{	
 		$conds = array();
+		// лише пристрої заводів, доступних користувачу
+		$visible = array_map('intval', array_keys($this->getVisiblePlants()));
+		$conds[] = count($visible) ? "`d`.`floor` IN (SELECT `id` FROM `floors` WHERE `plant_id` IN (".implode(',', $visible)."))" : "0 = 1";
+		if($plantId !== false)
+			$conds[] = "`d`.`floor` IN (SELECT `id` FROM `floors` WHERE `plant_id` = '".(int)$plantId."')";
 		if($param =='select')
 			$conds[] = "(`dt`.`selectable` = '1' OR `dt`.`cabinet` = '1')";
 		if($floor !== false && (int)$floor > 0)
@@ -259,6 +291,9 @@ class Device extends App {
 			$top = (float)$this->validInputData($_REQUEST['top']);
 
 			$cur = $this->db->getRow("SELECT d.`left`, d.`top`, d.`floor`, dt.`cabinet` FROM `device` d LEFT JOIN `devicetype` dt ON dt.`id` = d.`device_type_id` WHERE d.`id` = ?", array($id));
+			if(!$cur)
+				$this->deny("Пристрій не знайдено");
+			$this->requireEdit($this->getFloorPlant((int)$cur['floor']));
 			$this->db->execute("UPDATE `device` SET `left` = ?, `top` = ? WHERE `id` = ?", array($left, $top, $id));
 
 			// Шафа (ящик): усі підключені до неї пристрої (включно з вкладеними) зсуваються разом із нею

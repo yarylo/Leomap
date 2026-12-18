@@ -100,6 +100,20 @@ class Device extends App {
 		return false;
 	}
 
+	// Пристрої заводу з типом, що має позначку ping, та заповненим IPv4 (для перевірки з браузера)
+	function getPingDevices($plantId)
+	{
+		$out = array();
+		if(!$this->canSeePlant((int)$plantId))
+			return $out;
+		foreach((array)$this->db->getArray("SELECT d.`id`, d.`name`, d.`ip`, d.`port`, d.`floor`, f.`name` AS floor_name FROM `device` d JOIN `devicetype` dt ON dt.`id` = d.`device_type_id` JOIN `floors` f ON f.`id` = d.`floor` WHERE dt.`ping` = 1 AND f.`plant_id` = ? AND d.`ip` <> '' AND d.`ip` <> '0' ORDER BY f.`id`, d.`name` LIMIT 500", array((int)$plantId)) as $r){
+			if(!filter_var(trim($r['ip']), FILTER_VALIDATE_IP, FILTER_FLAG_IPV4))
+				continue;
+			$out[] = array('id'=>(int)$r['id'], 'name'=>$r['name'], 'ip'=>trim($r['ip']), 'port'=>(int)$r['port'], 'floor'=>(int)$r['floor'], 'floor_name'=>$r['floor_name']);
+		}
+		return $out;
+	}
+
 	// Карта (шаблон map.tpl) вибраного поверху; порожня, якщо поверх недоступний користувачу
 	protected function renderMap($floorId)
 	{

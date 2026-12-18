@@ -455,6 +455,7 @@ jQuery(document).ready(function() {
 		zoomOut();
 	});
 	$(window).bind('mousewheel', function(e){ 
+		if($(e.target).closest('.sidebar, .modal').length) return;
 		if(e.originalEvent.wheelDelta /120 > 0) { 
 			zoomIn();
 		} else{ 
@@ -464,11 +465,12 @@ jQuery(document).ready(function() {
 
 	
 	var w_height = $(window).height();
-	$('#scroll').height(w_height-20);
+	$('#scroll').height(w_height);
 	
 } );
 
 $(window).on('wheel', function(event){ 
+	if($(event.target).closest('.sidebar, .modal').length) return;
 	// deltaY obviously records vertical scroll, deltaX and deltaZ exist too 
 	if(event.originalEvent.deltaY < 0){ 
 	zoomIn();
@@ -478,55 +480,6 @@ $(window).on('wheel', function(event){
 });
 $(window).mouseup(function(){
 	$('#scroll').removeClass('nochilddrag');
-});
-
-// Панель керування: перетягування та згортання (положення запам'ятовується в браузері)
-jQuery(document).ready(function() {
-	var $panel = $('.controll-map');
-	if(!$panel.length) return;
-
-	function store(key, val){ try{ localStorage.setItem(key, val); }catch(e){} }
-	function load(key){ try{ return localStorage.getItem(key); }catch(e){ return null; } }
-
-	function clamp(){
-		var maxL = Math.max(0, $(window).width() - $panel.outerWidth());
-		var maxT = Math.max(0, $(window).height() - $panel.outerHeight());
-		var pos = $panel.position();
-		$panel.css({
-			left: Math.min(Math.max(0, pos.left), maxL) + 'px',
-			top: Math.min(Math.max(0, pos.top), maxT) + 'px'
-		});
-	}
-
-	var saved = load('leomap_panel_pos');
-	if(saved){
-		try{
-			var p = JSON.parse(saved);
-			$panel.css({left: p.left + 'px', top: p.top + 'px'});
-		}catch(e){}
-	}
-	if(load('leomap_panel_collapsed') == '1'){
-		$panel.addClass('collapsed');
-	}
-	clamp();
-
-	$panel.draggable({
-		handle: '.panel-head',
-		cancel: '.panel-toggle, .panel-nav a',
-		containment: 'window',
-		stop: function(){
-			var pos = $panel.position();
-			store('leomap_panel_pos', JSON.stringify({left: Math.round(pos.left), top: Math.round(pos.top)}));
-		}
-	});
-
-	$('#panelToggle').on('click', function(){
-		$panel.toggleClass('collapsed');
-		store('leomap_panel_collapsed', $panel.hasClass('collapsed') ? '1' : '0');
-		clamp();
-	});
-
-	$(window).on('resize', clamp);
 });
 
 // Підсвітка пристроїв за типом та/або назвою (пошук від 3 символів)
@@ -596,6 +549,7 @@ var pingState = {};
 var pingBusy = false;
 var IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 
+// Індикатори на карті поточного поверху
 function applyPing(){
 	$('.droppable[data-ping]').each(function(){
 		var id = this.id.replace('el', '');
@@ -607,6 +561,37 @@ function applyPing(){
 		else if(st === false){ dot.addClass('down'); this.title = name + ' - немає зв\'язку'; }
 		else this.title = name;
 	});
+}
+
+// Список пристроїв усього заводу, від яких немає відповіді (під панеллю меню)
+function renderOffline(){
+	var list = $('#offlineList').empty();
+	var n = 0;
+	$.each(window.PING_DEVICES || [], function(i, d){
+		if(pingState[d.id] !== false) return;
+		n++;
+		var li = $('<li>').attr('data-id', d.id).attr('data-floor', d.floor);
+		li.append($('<span class="offline-name">').text(d.name));
+		li.append($('<span class="offline-info">').text(d.floor_name + ' · ' + d.ip));
+		list.append(li);
+	});
+	$('#offlineCount').text(n);
+	$('#offlinePanel').toggle(n > 0);
+}
+
+// Показати пристрій на карті (за потреби перейти на його поверх)
+function focusDevice(id, floor){
+	if(String(floor) !== String(currentFloor())){
+		var plant = currentPlant();
+		window.location.href = window.location.pathname + '?' + (plant !== '' ? 'plant=' + encodeURIComponent(plant) + '&' : '') + 'floor=' + encodeURIComponent(floor) + '&focus=' + encodeURIComponent(id);
+		return;
+	}
+	var el = $('#el' + id);
+	if(!el.length) return;
+	$('.droppable').removeClass('hl dim');
+	el.addClass('hl');
+	scrollToFirstMatch();
+	setTimeout(function(){ el.removeClass('hl'); }, 4000);
 }
 
 // Перевірка одного пристрою: callback(true | false | null)
@@ -629,21 +614,20 @@ function pingOne(ip, port, done){
 	   .attr('src', url);
 }
 
+// Перевіряються всі пристрої заводу (на всіх поверхах)
 function pingDevices(){
-	if(pingBusy || document.hidden)
-		return;
-	var items = $('.droppable[data-ping]');
-	if(!items.length)
+	var devices = window.PING_DEVICES || [];
+	if(pingBusy || document.hidden || !devices.length)
 		return;
 	pingBusy = true;
-	var left = items.length;
-	items.each(function(){
-		var id = this.id.replace('el', '');
-		pingOne(String($(this).data('ip')), parseInt($(this).data('port'), 10) || 0, function(res){
-			pingState[id] = res;
+	var left = devices.length;
+	$.each(devices, function(i, d){
+		pingOne(d.ip, d.port, function(res){
+			pingState[d.id] = res;
 			if(--left === 0){
 				pingBusy = false;
 				applyPing();
+				renderOffline();
 			}
 		});
 	});
@@ -654,6 +638,9 @@ $(function(){
 	var scroll = document.getElementById('scroll');
 	if(scroll && window.MutationObserver)
 		new MutationObserver(function(){ applyPing(); }).observe(scroll, {childList: true});
+	$('#offlineList').on('click', 'li', function(){ focusDevice($(this).data('id'), $(this).data('floor')); });
+	var m = /[?&]focus=(\d+)/.exec(window.location.search);
+	if(m) setTimeout(function(){ var el = $('#el' + m[1]); if(el.length) focusDevice(m[1], currentFloor()); }, 700);
 	setTimeout(pingDevices, 500);
 	setInterval(pingDevices, PING_INTERVAL);
 	$(document).on('visibilitychange', function(){ if(!document.hidden) pingDevices(); });

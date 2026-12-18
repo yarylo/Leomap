@@ -2,13 +2,13 @@
 
 
 <div class="main">
-	<div class="controll{if $tpl_name eq 'map'} controll-map{/if}">
+	<div class="sidebar">
+	<div class="controll">
 		<div class="panel-head">
 			<div class="panel-user">
 				<span class="user"><i class="fa fa-user-circle"></i> {$smarty.const.USER}</span>
 				{if $isAdmin}<a href="/leomap/admin.php" class="panel-admin{if $tpl_name eq 'admin'} active{/if}" title="Адміністрування: користувачі та заводи"><i class="fa fa-users"></i></a>{/if}
 			</div>
-			{if $tpl_name eq 'map'}<button type="button" id="panelToggle" class="panel-toggle" title="Згорнути / розгорнути"><i class="fa fa-chevron-up"></i></button>{/if}
 			<nav class="panel-nav">
 				<a href="/leomap/"><i class="fa fa-map-o"></i> Карта</a>
 				{if $isAdmin}<a href="/leomap/settings.php"><i class="fa fa-cog"></i> Налаштування</a>{/if}
@@ -73,6 +73,14 @@
 			</div>
 		</div>
 		{/if}
+	</div>
+	{if $tpl_name eq 'map'}
+	<div class="controll offline-panel" id="offlinePanel" style="display:none">
+		<div class="offline-title"><i class="fa fa-exclamation-triangle"></i> Немає відповіді <span class="badge badge-danger" id="offlineCount">0</span></div>
+		<ul class="offline-list" id="offlineList"></ul>
+	</div>
+	<script>var PING_DEVICES = {$pingJson};</script>
+	{/if}
 	</div>
 	<div class="scroll">
 		<div id="scroll" class="dragscroll">

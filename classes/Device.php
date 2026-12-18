@@ -59,9 +59,28 @@ class Device extends App {
 				}
 			}
 		}else{
+			$prev = $this->db->getRow("SELECT `left`, `top`, `floor`, `parent_id` FROM `device` WHERE `id` = ?", array($id));
 			$this->db->execute("UPDATE `device` SET `name` = ?, `parent_id` = ?, `ip` = ?, `port` = ?, `device_type_id` = ?, `floor` = ?, `description` = ? WHERE `id` = ?",
 				array($name, $parent, $ip, $port, $type, $floor, $descr, $id));
 			$message = "Дані оновлено";
+
+			// Змінено "Куди підключається" на шафу - переносимо пристрій у межі цієї шафи на карті
+			if($prev && $parent > 0 && $parent !== (int)$prev['parent_id']){
+				$place = $this->getCabinetPlacement($parent, $type, $id);
+				if($place){
+					// якщо сам пристрій - шафа, разом з ним переносяться підключені до нього пристрої
+					$ownCab = (int)$this->db->getOne("SELECT `cabinet` FROM `devicetype` WHERE `id` = ?", array($type)) === 1;
+					$kids = $ownCab ? $this->getChildrenIds($id, (int)$prev['floor']) : array();
+					$this->db->execute("UPDATE `device` SET `left` = ?, `top` = ?, `floor` = ? WHERE `id` = ?", array($place['left'], $place['top'], $place['floor'], $id));
+					if($kids){
+						$in = implode(',', array_map('intval', $kids));
+						$this->db->execute("UPDATE `device` SET `left` = `left` + ?, `top` = `top` + ?, `floor` = ? WHERE `id` IN (".$in.")",
+							array($place['left'] - (float)$prev['left'], $place['top'] - (float)$prev['top'], $place['floor']));
+					}
+					if($curFloor > 0 && $place['floor'] != $curFloor)
+						$message = "Дані оновлено (пристрій розміщено в шафі на поверсі, де вона стоїть)";
+				}
+			}
 		}
 
 		echo json_encode(array("message"=>$message,"main"=>$this->renderMap($curFloor)));

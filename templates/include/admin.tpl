@@ -14,7 +14,6 @@
 				<div class="cell" style="width:160px">Роль</div>
 				<div class="cell" style="width:200px">Завод</div>
 				<div class="cell">Додаткові заводи (перегляд)</div>
-				<div class="cell" style="width:100px"></div>
 			</div>
 			{$i = 1}
 			{foreach from=$users item=u}
@@ -24,15 +23,11 @@
 				<div class="cell">{$roleNames[$u.role]|default:$u.role|escape}</div>
 				<div class="cell">{$u.plant_name|escape}</div>
 				<div class="cell">{if $u.role eq 'user'}{$u.extra_plants|escape}{else}&mdash;{/if}</div>
-				<div class="cell admin-actions">
-					<button type="button" class="btn btn-outline-primary btn-sm" title="Редагувати" onclick="edit('User','User','{$u.id}','','false')"><i class="fa fa-edit"></i></button>
-					{if !in_array($u.id, $meIds)}<button type="button" class="btn btn-outline-danger btn-sm" title="Видалити" onclick="del('User','User','{$u.id}')"><i class="fa fa-trash"></i></button>{/if}
-				</div>
 			</div>
 			{$i = $i+1}
 			{/foreach}
 		</div>
-		<div class="admin-hint">Редагувати й видаляти можна кнопками в рядку або правою кнопкою миші. Запис-група діє на всіх членів групи AD.</div>
+		<div class="admin-hint">Редагувати й видаляти можна правою кнопкою миші по рядку. Запис-група діє на всіх членів групи AD.</div>
 		{if $isSuper}<div class="admin-hint">Зв'язок з AD (LDAP): {if $ldapOn}налаштовано. Ваші групи: {if $myGroups}{foreach from=$myGroups item=g name=mg}{$g|escape}{if !$smarty.foreach.mg.last}, {/if}{/foreach}{else}не знайдено{/if}{else}не налаштовано (групи AD не використовуються){/if}</div>{/if}
 	</div>
 
@@ -49,7 +44,6 @@
 				<div class="cell" style="width:120px">Поверхів</div>
 				<div class="cell" style="width:120px">Пристроїв</div>
 				<div class="cell">Користувачів</div>
-				<div class="cell" style="width:100px"></div>
 			</div>
 			{$i = 1}
 			{foreach from=$plantsAdmin item=p}
@@ -59,10 +53,6 @@
 				<div class="cell">{$p.floors}</div>
 				<div class="cell">{$p.devices}</div>
 				<div class="cell">{$p.users}</div>
-				<div class="cell admin-actions">
-					<button type="button" class="btn btn-outline-primary btn-sm" title="Редагувати" onclick="edit('Plant','Plant','{$p.id}','','false')"><i class="fa fa-edit"></i></button>
-					<button type="button" class="btn btn-outline-danger btn-sm" title="Видалити" onclick="del('Plant','Plant','{$p.id}')"><i class="fa fa-trash"></i></button>
-				</div>
 			</div>
 			{$i = $i+1}
 			{/foreach}

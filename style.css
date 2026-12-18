@@ -426,6 +426,7 @@ body{
 	font-size: 12px;
 	color: #6c7a89;
 }
+.admin-hint + .admin-hint{
+	margin-top: 4px;
+}
 
-.admin-actions { width: 100px; white-space: nowrap; }
-.admin-actions .btn { margin-right: 4px; }

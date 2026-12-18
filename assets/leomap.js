@@ -233,13 +233,13 @@ function contextMenu(){
 			$(this).addClass('contMenuActive');
 			$('#contMenu').hide(150);
 			var list = '';
-			if($('.menuContext').data("lock"))
+			if($(this).data("lock"))
 				list+='<li onclick=lock("'+$(this).attr('id')+'")><i class="fa fa-lock"></i> Заблокувати</li>';
-			if($('.menuContext').data("unlock"))
+			if($(this).data("unlock"))
 				list+='<li onclick=unlock("'+$(this).attr('id')+'")><i class="fa fa-unlock"></i>Розблокувати</li>';
-			if($('.menuContext').data("edit"))
+			if($(this).data("edit"))
 				list+='<li onclick=edit("'+$(this).data("controller")+'","'+$(this).data("action")+'","'+$(this).data("edit")+'","","false")><i class="fa fa-edit"></i> Редагувати</li>';
-			if($('.menuContext').data("del"))
+			if($(this).data("del"))
 				list+='<li onclick=del("'+$(this).data("controller")+'","'+$(this).data("action")+'","'+$(this).data("del")+'")><i class="fa fa-trash"></i> Видалити</li>';
 			
 			

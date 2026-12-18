@@ -31,8 +31,8 @@ class User extends Admin {
 		}
 
 		if($isGroup){
-			if(!preg_match('/^[\w.\- @\\\\]{1,100}$/u', $name))
-				return $this->respondAdmin("Вкажіть назву групи AD (літери, цифри, пробіл, . _ - @ \\, до 100 символів)");
+			if(!preg_match('/^[^<>"\'`;\x00-\x1f]{1,100}$/u', $name))
+				return $this->respondAdmin("Вкажіть назву групи AD (до 100 символів, без < > \" ' ` ;)");
 		}elseif(!preg_match('/^[\w.\-@\\\\]{1,60}$/u', $name))
 			return $this->respondAdmin("Вкажіть логін (літери, цифри, . _ - @ \\, до 60 символів)");
 

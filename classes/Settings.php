@@ -24,12 +24,12 @@ class Settings extends App {
 			$plant = isset($_REQUEST['plant_id']) ? (int)$_REQUEST['plant_id'] : $this->getSettingsPlant();
 		$this->requireEdit($plant);
 
-		$name  = trim(strip_tags(isset($_REQUEST['name']) ? $_REQUEST['name'] : ''));
+		$name  = mb_substr(trim(strip_tags(isset($_REQUEST['name']) ? $_REQUEST['name'] : '')), 0, 100);
 		$ports = (int)$this->validInputData(isset($_REQUEST['port_quantity']) ? $_REQUEST['port_quantity'] : '0');
 		$data = array(
 			'name'          => $name,
 			'port_quantity' => $ports,
-			'icon'          => trim(strip_tags(isset($_REQUEST['icon']) ? $_REQUEST['icon'] : '')),
+			'icon'          => substr(preg_replace('/[^a-zA-Z0-9\- ]/', '', isset($_REQUEST['icon']) ? $_REQUEST['icon'] : ''), 0, 20),
 			'size_w'        => $this->numOr(isset($_REQUEST['size_w']) ? $_REQUEST['size_w'] : '', 50),
 			'size_h'        => $this->numOr(isset($_REQUEST['size_h']) ? $_REQUEST['size_h'] : '', 50),
 			'ping'          => empty($_REQUEST['ping']) ? 0 : 1,
@@ -37,7 +37,7 @@ class Settings extends App {
 			'selectable'    => empty($_REQUEST['selectable']) ? 0 : 1,
 			'cabinet'       => empty($_REQUEST['cabinet']) ? 0 : 1,
 			'description'   => trim(strip_tags(isset($_REQUEST['description']) ? $_REQUEST['description'] : '')),
-			'color'         => preg_replace('/[^#0-9a-zA-Z(),.% ]/', '', isset($_REQUEST['color']) ? $_REQUEST['color'] : ''),
+			'color'         => preg_match('/^#[0-9a-fA-F]{6}$/', isset($_REQUEST['color']) ? $_REQUEST['color'] : '') ? $_REQUEST['color'] : '',
 		);
 
 		if($name === ''){
@@ -91,7 +91,7 @@ class Settings extends App {
 		$this->requireEdit($plant);
 
 		if(isset($_REQUEST['id']) && $_REQUEST['id']!='')
-			$title = 'Редагувати ( '.$response['name'].' )';
+			$title = 'Редагувати ( '.htmlspecialchars($response['name']).' )';
 		else
 			$title = 'Додати';
 
@@ -129,7 +129,7 @@ class Settings extends App {
 
 	function getDelete($tab = false, $id = false)
 	{
-		return $this->db->getOne("SELECT `name` FROM `devicetype` WHERE `id` = ?", array((int)$id));
+		return htmlspecialchars((string)$this->db->getOne("SELECT `name` FROM `devicetype` WHERE `id` = ?", array((int)$id)));
 	}
 
 	// Назва + кількість портів унікальні в межах заводу

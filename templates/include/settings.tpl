@@ -23,16 +23,16 @@
 				{$i}
 			</div>
 			<div class="cell">
-				{$v.name}
+				{$v.name|escape}
 			</div>
 			<div class="cell">
 				{$v.port_quantity}
 			</div>
 			<div class="cell">
-				{$v.description}
+				{$v.description|escape}
 			</div>
-			<div class="cell" style="color: {$v.color}">
-				<i class="fa {$v.icon}"></i>
+			<div class="cell" style="color: {$v.color|escape}">
+				<i class="fa {$v.icon|escape}"></i>
 			</div>
 			<div class="cell">
 				{$v.size_w}

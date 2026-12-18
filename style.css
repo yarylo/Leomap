@@ -434,10 +434,10 @@ body{
 /* Стан мережі (ping) */
 .pingdot{
 	position: absolute;
-	top: -5px;
-	right: -5px;
-	width: 10px;
-	height: 10px;
+	top: -7px;
+	right: -7px;
+	width: 15px;
+	height: 15px;
 	border-radius: 50%;
 	background: #9aa5b1;
 	border: 1px solid #fff;
